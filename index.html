@@ -2059,6 +2059,8 @@
 
 
 
+
+
 <!-- BEGIN SITE EXTRAS -->
 <style>
   body { position:relative; isolation:isolate; }
@@ -2618,6 +2620,20 @@ body:has(.chess-app.open) { overflow:hidden; }
 .chess-sidebar h2:not(:first-child) { border-top:1px solid #48453f; padding-top:16px; margin-top:16px; }
 .chess-sidebar .club-status { color:#d7dfc8; font-size:14px; margin:6px 0; min-height:0; }
 .chess-sidebar .chess-settings { display:grid; gap:8px; padding:0; }
+.chess-time-label { display:grid; gap:5px; color:#d1cec5; font-size:13px; }
+.chess-friend-panel, .chess-friend-step { display:grid; gap:8px; min-width:0; }
+.chess-friend-step {
+  background:#272623; border:1px solid #504d46; border-radius:9px; padding:12px;
+}
+.chess-friend-step strong { font-size:16px; color:#f3f1eb; }
+.chess-friend-step p, .chess-friend-status { margin:0; color:#c2beb4; font-size:13px; }
+.chess-friend-step input { min-width:0; }
+.chess-friend-step input[readonly] { color:#cbd5ba; }
+.chess-friend-step button:first-of-type, .chess-friend-panel > button:first-of-type {
+  background:#81b64c; border-color:#81b64c; color:#17220f;
+}
+.chess-friend-panel button:disabled { opacity:.5; cursor:default; }
+.chess-friend-status { padding:4px 2px; overflow-wrap:anywhere; }
 .chess-settings label { display:grid; gap:6px; color:#d1cec5; font-size:13px; }
 .chess-settings label:has(input[type=checkbox]) { display:flex; align-items:center; justify-content:space-between; }
 .chess-settings input[type=checkbox] { width:auto; accent-color:#81b64c; }
@@ -3171,7 +3187,49 @@ window.createChessOnline = function ({onStart,onMove,onStatus,onEnd,onResign=()=
     }
     preset.value="1000";preset.onchange=()=>{chosenProfile=null;updateProfileCards();if(Number(preset.value)){strength.value=preset.value;rating.textContent=preset.value;}};
     strength.oninput=()=>{chosenProfile=null;updateProfileCards();rating.textContent=strength.value;preset.value="0";};settings.append(preset);
-    const code=make("input");code.type="text";code.placeholder="Friend room code";code.setAttribute("aria-label","Friend room code");
+    const code=make("input");code.type="text";code.placeholder="Paste your friend's code";code.setAttribute("aria-label","Friend's room code");
+    code.autocomplete="off";code.spellcheck=false;
+    const inviteCode=make("input");inviteCode.type="text";inviteCode.readOnly=true;
+    inviteCode.placeholder="Create a code first";inviteCode.setAttribute("aria-label","Your invite code");
+    const friendStatus=make("p","Create a code or join using a friend's code.","chess-friend-status");
+    friendStatus.setAttribute("aria-live","polite");
+    const friendPanel=make("section",undefined,"chess-friend-panel");
+    const inviteBox=make("div",undefined,"chess-friend-step"),joinBox=make("div",undefined,"chess-friend-step");
+    const copyCode=btn("Copy code",async()=>{
+      if(!inviteCode.value)return;
+      try{
+        if(!navigator.clipboard?.writeText)throw Error("Clipboard unavailable");
+        await navigator.clipboard.writeText(inviteCode.value);friendStatus.textContent="Code copied. Send it to your friend.";
+      }catch{
+        inviteCode.focus();inviteCode.select();
+        let copied=false;try{copied=document.execCommand("copy");}catch{}
+        friendStatus.textContent=copied?"Code copied. Send it to your friend.":"Code selected. Copy it with Ctrl+C or your device's copy menu.";
+      }
+    });copyCode.disabled=true;
+    function resetFriendUI(){inviteCode.value="";copyCode.disabled=true;friendStatus.textContent="Create a code or join using a friend's code.";}
+    function hostFriend(){
+      online.leave();mode="idle";reset();resetFriendUI();
+      friendStatus.textContent="Creating your invite code…";online.host(timeChoice.value);
+    }
+    function joinFriend(){
+      const id=code.value.trim();
+      if(!id){friendStatus.textContent="Paste your friend's code first.";code.focus();return;}
+      online.leave();mode="idle";reset();resetFriendUI();
+      friendStatus.textContent="Joining your friend…";online.join(id);
+    }
+    code.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();joinFriend();}};
+    inviteBox.append(make("strong","Invite a friend"),make("p","Create a code and send it to your friend."),
+      btn("Create invite code",hostFriend),inviteCode,copyCode);
+    joinBox.append(make("strong","Join a friend"),make("p","Paste the code your friend sent you."),
+      code,btn("Join with code",joinFriend));
+    const leaveFriend=btn("Leave online session",()=>{
+      online.leave();resetFriendUI();mode="idle";reset();friendStatus.textContent="Left online play.";
+      onlineStatus.textContent="Left online play.";
+    });
+    const findMatch=btn("Find online match",()=>{
+      online.leave();resetFriendUI();mode="idle";reset();friendStatus.textContent="Looking for an online match…";online.queue(timeChoice.value);
+    });
+    friendPanel.append(inviteBox,joinBox,friendStatus,findMatch,leaveFriend);
     const timeChoice=make("select");timeChoice.setAttribute("aria-label","Time control");
     for(const [value,time] of Object.entries(window.jayChessTimes)){
       const o=make("option",time.label);o.value=value;timeChoice.append(o);
@@ -3267,25 +3325,27 @@ window.createChessOnline = function ({onStart,onMove,onStatus,onEnd,onResign=()=
       animationTimer=setTimeout(()=>{animation.hidden=true;},2600);
     }
     const online=window.createChessOnline({onStart:(side,time)=>{mode="online";human=side;activeTime=time||"-";reset();},onMove:m=>remoteMove(m),
-      onStatus:s=>{onlineStatus.textContent=s;if(s.startsWith("Friend room code: "))code.value=s.slice(18);},
+      onStatus:s=>{
+        onlineStatus.textContent=s;friendStatus.textContent=s;
+        if(s.startsWith("Friend room code: ")){
+          inviteCode.value=s.slice("Friend room code: ".length);copyCode.disabled=false;
+          friendStatus.textContent="Invite ready. Copy the code and send it to your friend.";
+        }
+      },
       onResign:()=>{over=true;selected=null;pending=null;promotion.style.display="none";clock.stop();engine.stop();status.textContent="Opponent resigned. You win!";draw();win();},
       onTimeout:()=>{if(mode==="online"&&turn===-human)flag(-human,true);},
       onDrawOffer:()=>{if(over||mode!=="online")return;if(drawSent){online.drawResponse(true);endDraw("Agreement");return;}drawIncoming=true;if(drawPrompt){drawPrompt.firstChild.textContent="Opponent offered a draw.";drawPrompt.hidden=false;}},
       onDrawResponse:accept=>{if(over||mode!=="online"||!drawSent)return;drawSent=false;if(accept)endDraw("Agreement");else onlineStatus.textContent="Draw offer declined.";},
       onEnd:()=>{if(over)return;clock.stop();mode="idle";selected=null;pending=null;status.textContent="Disconnected. Choose a mode.";draw();}});
     function startBot(){
-      online.leave();mode="bot";human=1;activeProfile=chosenProfile;activeElo=Number(strength.value);activeTime=timeChoice.value;
+      online.leave();resetFriendUI();mode="bot";human=1;activeProfile=chosenProfile;activeElo=Number(strength.value);activeTime=timeChoice.value;
       reset();onlineStatus.textContent=activeProfile?"Playing "+activeProfile.name+" style preset.":"Playing against a custom bot.";
     }
     function startLocal(){
-      online.leave();mode="local";human=1;activeTime=timeChoice.value;activeProfile=null;
+      online.leave();resetFriendUI();mode="local";human=1;activeTime=timeChoice.value;activeProfile=null;
       reset();onlineStatus.textContent="Local two-player · Share this device.";
     }
-    settings.append(timeChoice,delayChoice,premoveLabel,reviewLabel,rotateLabel,btn("play bot",startBot),btn("2 players · same device",startLocal),
-      btn("host friend",()=>{online.leave();mode="idle";reset();online.host(timeChoice.value);}),code,
-      btn("join friend",()=>{online.leave();mode="idle";reset();online.join(code.value);}),
-      btn("find online match",()=>{online.leave();mode="idle";reset();online.queue(timeChoice.value);}),
-      btn("leave online",()=>{online.leave();mode="idle";reset();onlineStatus.textContent="Left online play."; }));
+    settings.append(delayChoice,premoveLabel,reviewLabel,rotateLabel,btn("play bot",startBot),btn("2 players · same device",startLocal));
     area.append(onlineStatus);
     const side=p=>!p?0:p===p.toUpperCase()?1:-1;
     const inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
@@ -3645,7 +3705,9 @@ window.createChessOnline = function ({onStart,onMove,onStatus,onEnd,onResign=()=
       stage.append(topPlayer,b,animation,qualityToast,bottomPlayer,toolbar,confirm,drawPrompt,promotion);
       settings.className="chess-settings";
       historyList=make("div",undefined,"chess-moves");
-      sidebar.append(make("h2","Game status"),clockBox,status,onlineStatus,make("h2","Choose a bot"),profilePicker,make("h2","Play settings"),settings,row,
+      const timeLabel=make("label","Time control ","chess-time-label");timeLabel.append(timeChoice);
+      sidebar.append(make("h2","Game status"),clockBox,status,onlineStatus,make("h2","Time control"),timeLabel,
+        make("h2","Play with a friend"),friendPanel,make("h2","Choose a bot"),profilePicker,make("h2","Play settings"),settings,row,
         make("h2","Move history"),historyList,credits);
       const rulesHelp=make("details"),rulesSummary=make("summary","Chess rules");
       rulesHelp.append(rulesSummary,make("p","Only legal moves are allowed. Castling, en passant and promotion are supported. Checkmate wins. Stalemate, insufficient material, threefold repetition and the 50-move rule end in a draw. Players can also agree to a draw or resign. Timed games use the selected time and increment."));
