@@ -2041,5 +2041,234 @@
 })();
 
 </script>
+<!-- BEGIN SITE EXTRAS -->
+<style>
+  body { position:relative; isolation:isolate; }
+  .page { position:relative; z-index:1; }
+  #space-stars { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+  body[data-theme="purple"] { background-image:linear-gradient(135deg,#160523,#482475,#150922,#442557); }
+  body[data-theme="blue"] { background-image:linear-gradient(135deg,#031324,#07517a,#09213e,#123a67); }
+  body[data-theme="red"] { background-image:linear-gradient(135deg,#28070d,#771923,#310912,#591526); }
+  body[data-theme="purple"] .window { border-color:#bf8aff; }
+  body[data-theme="blue"] .window { border-color:#5ad7ff; }
+  body[data-theme="red"] .window { border-color:#ff687c; }
+  .extras-box { margin-top:22px; }
+  .extras-box label { display:block; margin:10px 0 4px; }
+  .extras-box input[type=checkbox] { width:20px; height:20px; accent-color:#ff2ad4; }
+  .extras-box button, .parts-list button { font-size:9px; padding:9px 10px; margin:5px 0; }
+  .parts-list { display:flex; flex-wrap:wrap; gap:8px; }
+  .parts-list button[aria-pressed="true"] { border-color:#39ff14; }
+  #part-detail, #profile-summary, #local-stats { overflow-wrap:anywhere; }
+  .score-row { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid #ffffff26; padding:5px 0; }
+  .new-game-canvas { display:block; width:100%; max-width:400px; height:auto; margin:12px auto; background:#090514; border:3px solid #00f7ff; touch-action:none; }
+  .new-game-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:10px 0; }
+  .new-game-controls button { font-size:9px; padding:9px; }
+  @media (prefers-reduced-motion:reduce) { #space-stars { display:none; } }
+</style>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+  const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+  const el = (tag, text, cls) => { const n=document.createElement(tag); if(text!==undefined)n.textContent=text; if(cls)n.className=cls; return n; };
+  const button = (text, fn) => { const b=el("button",text); b.type="button"; b.addEventListener("click",fn); return b; };
+  let prefs=read("jayPreferences", {theme:"rainbow", sound:false, stars:true, name:"Player", favorites:""});
+  let stats=read("jayActivity", {plays:{}, results:0, wins:0});
+  let audio;
+  function tone(freq=520, duration=.075) {
+    if(!prefs.sound) return;
+    try {
+      audio=audio || new (window.AudioContext || window.webkitAudioContext)();
+      if(audio.state==="suspended") audio.resume().catch(()=>{});
+      const osc=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime;
+      osc.type="sine"; osc.frequency.value=freq;
+      gain.gain.setValueAtTime(.045,t); gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+      osc.connect(gain); gain.connect(audio.destination); osc.start(t); osc.stop(t+duration);
+    } catch {}
+  }
+  function persist() { save("jayPreferences",prefs); }
+  const box=el("section",undefined,"window extras-box");
+  const bar=el("div",undefined,"bar"); bar.append(el("span","player_settings.exe"),el("span","x"));
+  const inner=el("div",undefined,"inside"); box.append(bar,inner);
+  inner.append(el("h2","player profile"));
+  const name=el("input"); name.type="text"; name.maxLength=24; name.value=prefs.name; name.setAttribute("aria-label","Player name");
+  const fav=el("input"); fav.type="text"; fav.maxLength=80; fav.value=prefs.favorites; fav.placeholder="Favorite games"; fav.setAttribute("aria-label","Favorite games");
+  const summary=el("p","",""); summary.id="profile-summary";
+  function profile() { summary.textContent=(prefs.name || "Player")+(prefs.favorites ? " · Favorites: "+prefs.favorites : ""); }
+  inner.append(name,fav,button("save profile",()=>{prefs.name=name.value.trim() || "Player"; prefs.favorites=fav.value.trim(); persist(); profile(); tone(700);}),summary); profile();
+  inner.append(el("h2","appearance"));
+  const theme=el("select"); theme.setAttribute("aria-label","Color theme");
+  ["rainbow","purple","blue","red"].forEach(v=>{const o=el("option",v);o.value=v;theme.append(o);});
+  theme.value=prefs.theme; document.body.dataset.theme=prefs.theme;
+  theme.addEventListener("change",()=>{prefs.theme=theme.value;document.body.dataset.theme=prefs.theme;persist();tone();});
+  inner.append(theme);
+  function check(label, key) {
+    const l=el("label"), input=el("input"); input.type="checkbox"; input.checked=!!prefs[key];
+    l.append(input,document.createTextNode(" "+label)); inner.append(l);
+    input.onchange=()=>{prefs[key]=input.checked;persist(); if(key==="sound")tone();};
+  }
+  check("button sounds","sound"); check("space stars","stars");
+  inner.append(el("h2","game stats"),el("p","Saved on this browser."));
+  const statView=el("div"); statView.id="local-stats"; inner.append(statView);
+  inner.append(el("h2","local leaderboard"),el("p","Personal bests on this device."));
+  const board=el("div"); inner.append(board);
+  function updateStats() {
+    const plays=Object.values(stats.plays).reduce((a,b)=>a+b,0);
+    statView.replaceChildren(el("div","Game opens: "+plays),el("div","Score updates: "+stats.results));
+    Object.entries(stats.plays).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([n,v])=>statView.append(el("div",n+": "+v,"score-row")));
+    board.replaceChildren();
+    let scores={}; try {scores=JSON.parse(localStorage.getItem("jayScores")) || {};} catch {}
+    const entries=Object.entries(scores);
+    if(!entries.length)board.append(el("p","Play a game to set a score."));
+    entries.forEach(([n,v])=>{const r=el("div",undefined,"score-row");r.append(el("span",n),el("span",String(v)));board.append(r);});
+  }
+  $("lockBtn").closest(".window").append(box);
+  const originalRecord=record;
+  record=function(...args) {
+    const before=records[args[0]];
+    originalRecord(...args);
+    if(records[args[0]]!==before) {
+      stats.results++; save("jayActivity",stats); updateStats(); tone(850,.14);
+    }
+  };
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b)return;
+    if(b.closest("#picker")) {
+      const n=b.textContent.trim().slice(0,50); stats.plays[n]=(stats.plays[n] || 0)+1;
+      save("jayActivity",stats); updateStats();
+    }
+    if(!b.disabled)tone(480);
+  },true);
+  updateStats();
+  const parts=el("div",undefined,"parts-list"), detail=el("p","Select a component to see its details.");
+  detail.id="part-detail"; detail.setAttribute("aria-live","polite");
+  const info={
+    "GPU":"ASUS GeForce RTX 3050. The graphics card renders games and handles graphics workloads.",
+    "Motherboard":"ASRock motherboard. It connects the CPU, RAM, storage and graphics card.",
+    "RAM":"One T-Force Vulcan Z memory stick. RAM holds data while programs are running.",
+    "CPU cooler":"AMD-branded CPU cooler. Its fan moves air through the heatsink.",
+    "RGB fans":"Three rainbow-lit case fans help circulate air through the white case.",
+    "Storage":"Kingston M.2 SSD visible in the setup. It stores Windows, games and files."
+  };
+  Object.entries(info).forEach(([n,v])=>{
+    const b=button(n,()=>{parts.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");detail.textContent=v;});
+    b.setAttribute("aria-pressed","false");parts.append(b);
+  });
+  $("pc-title").parentElement.append(el("h3","explore components"),parts,detail);
+  const stars=el("canvas"); stars.id="space-stars"; stars.setAttribute("aria-hidden","true");document.body.prepend(stars);
+  const sc=stars.getContext("2d"); let points=[],sw=0,sh=0;
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  function resizeStars(){
+    sw=innerWidth;sh=innerHeight; const d=Math.min(devicePixelRatio || 1,2);
+    stars.width=sw*d;stars.height=sh*d;sc.setTransform(d,0,0,d,0,0);
+    points=Array.from({length:Math.min(150,Math.floor(sw*sh/8500))},()=>({x:Math.random()*sw,y:Math.random()*sh,z:.3+Math.random()*1.2}));
+  }
+  addEventListener("resize",resizeStars);resizeStars();
+  function starsFrame(t) {
+    sc.clearRect(0,0,sw,sh);
+    if(prefs.stars && !reduced.matches && !document.hidden) {
+      points.forEach((p,i)=>{p.y+=p.z*.12;if(p.y>sh){p.y=0;p.x=Math.random()*sw;}
+        sc.fillStyle="rgba(220,230,255,"+(.35+.25*Math.sin(t/800+i))+")";
+        sc.beginPath();sc.arc(p.x,p.y,p.z,0,Math.PI*2);sc.fill();});
+    }
+    requestAnimationFrame(starsFrame);
+  }
+  requestAnimationFrame(starsFrame);
+})();
+</script>
+
+<script>
+(() => {
+  const play=document.getElementById("play"), picker=document.getElementById("picker");
+  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+  const btn=(text,fn)=>{const b=make("button",text);b.type="button";b.onclick=fn;return b;};
+  let active=null, frame=0, last=0, keys=new Set();
+  function stop(){if(active)active.running=false;cancelAnimationFrame(frame);keys.clear();}
+  document.addEventListener("click",e=>{
+    if(e.target.closest("#picker button, .buttons [data-tab]"))stop();
+  },true);
+  document.addEventListener("keydown",e=>{
+    if(!active || !active.running || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," ","a","d","w","s"].includes(e.key)){
+      e.preventDefault();keys.add(e.key);if(!e.repeat)active.key(e.key);
+    }
+  });
+  document.addEventListener("keyup",e=>keys.delete(e.key));
+  window.addEventListener("blur",()=>keys.clear());
+  function loop(t){
+    if(!active || !active.running)return;
+    const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
+    active.update(dt);active.draw();
+    if(active.running)frame=requestAnimationFrame(loop);
+  }
+  function panel(name,help,create){
+    const w=make("div",undefined,"window"),bar=make("div",undefined,"bar"),inside=make("div",undefined,"inside");
+    bar.append(make("span",name.replaceAll(" ","_")+".exe"),make("span","x"));w.append(bar,inside);play.append(w);
+    inside.append(make("p",help));
+    const status=make("p","Press start.","extra-status");status.setAttribute("aria-live","polite");
+    const canvas=make("canvas",undefined,"new-game-canvas");canvas.width=360;canvas.height=400;canvas.tabIndex=0;canvas.setAttribute("aria-label",name+" game");
+    const controls=make("div",undefined,"new-game-controls");inside.append(status,canvas,controls);
+    const ctx=canvas.getContext("2d");
+    const game=create(ctx,canvas,status,controls);
+    function start(){stop();active=game;game.running=true;game.reset();game.draw();canvas.focus();last=performance.now();frame=requestAnimationFrame(loop);}
+    controls.prepend(btn("start / restart",start));
+    const tab=btn(name,()=>{
+      stop();
+      if(typeof running!=="undefined" && running)stopGame();
+      stopSnake();stopArcade();
+      document.querySelectorAll("#play > .window, #picker button").forEach(e=>e.classList.remove("open","on"));
+      w.classList.add("open");tab.classList.add("on");game.draw();
+    });
+    picker.append(tab);game.draw();
+    canvas.addEventListener("pointermove",e=>{if(active===game && game.running && game.pointer){const r=canvas.getBoundingClientRect();game.pointer((e.clientX-r.left)*360/r.width,(e.clientY-r.top)*400/r.height);}});
+    canvas.addEventListener("pointerdown",e=>{if(active===game && game.running){canvas.focus();if(game.pointer){const r=canvas.getBoundingClientRect();game.pointer((e.clientX-r.left)*360/r.width,(e.clientY-r.top)*400/r.height);}game.key(" ");}});
+    return game;
+  }
+  function bg(c){c.fillStyle="#090514";c.fillRect(0,0,360,400);c.strokeStyle="#27183d";c.lineWidth=1;for(let x=0;x<360;x+=20){c.beginPath();c.moveTo(x,0);c.lineTo(x,400);c.stroke();}for(let y=0;y<400;y+=20){c.beginPath();c.moveTo(0,y);c.lineTo(360,y);c.stroke();}}
+  function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+  function end(game,status,name,score){game.running=false;status.textContent="Game over · Score: "+score;record(name,score);}
+  panel("falling blocks","Use arrow keys to move and rotate. Down drops faster. Touch the controls on mobile.",(c,canvas,status,controls)=>{
+    const shapes=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[1,0],[0,1],[1,1],[2,1]],[[0,0],[0,1],[1,1],[2,1]],[[2,0],[0,1],[1,1],[2,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
+    const colors=["#00f7ff","#ffe600","#b77bff","#5588ff","#ff9b40","#39ff14","#ff2ad4"];
+    let board,piece,score,fall;
+    const g={running:false};
+    function spawn(){const i=Math.floor(Math.random()*shapes.length);piece={cells:shapes[i].map(p=>p.slice()),x:3,y:0,color:colors[i]};if(hit(piece.cells,piece.x,piece.y))end(g,status,"falling blocks",score);}
+    function hit(cells,x,y){return cells.some(([a,b])=>x+a<0||x+a>=10||y+b>=20||(y+b>=0 && board[y+b][x+a]));}
+    function move(dx,dy){if(!g.running)return;if(!hit(piece.cells,piece.x+dx,piece.y+dy)){piece.x+=dx;piece.y+=dy;return true;}return false;}
+    function drop(){if(move(0,1))return;piece.cells.forEach(([x,y])=>{if(piece.y+y>=0)board[piece.y+y][piece.x+x]=piece.color;});let lines=0;for(let y=19;y>=0;y--){if(board[y].every(Boolean)){board.splice(y,1);board.unshift(Array(10).fill(null));lines++;y++;}}score+=10+lines*100;status.textContent="Score: "+score;spawn();}
+    function rotate(){const next=piece.cells.map(([x,y])=>[-y,x]);const minX=Math.min(...next.map(p=>p[0])),minY=Math.min(...next.map(p=>p[1]));next.forEach(p=>{p[0]-=minX;p[1]-=minY;});if(!hit(next,piece.x,piece.y))piece.cells=next;}
+    g.reset=()=>{board=Array.from({length:20},()=>Array(10).fill(null));score=fall=0;status.textContent="Score: 0";spawn();};
+    g.key=k=>{if(!g.running)return;if(k==="ArrowLeft"||k==="a")move(-1,0);if(k==="ArrowRight"||k==="d")move(1,0);if(k==="ArrowDown"||k==="s")drop();if(k==="ArrowUp"||k==="w"||k===" ")rotate();g.draw();};
+    g.update=dt=>{fall+=dt;if(fall>.65){fall=0;drop();}};
+    g.draw=()=>{bg(c);const cell=20,ox=80;function tile(x,y,color){rect(c,ox+x*cell+1,y*cell+1,18,18,color);}if(board)board.forEach((row,y)=>row.forEach((v,x)=>{if(v)tile(x,y,v);}));if(piece && g.running)piece.cells.forEach(([x,y])=>tile(piece.x+x,piece.y+y,piece.color));};
+    [["left","ArrowLeft"],["rotate","ArrowUp"],["down","ArrowDown"],["right","ArrowRight"]].forEach(([label,k])=>controls.append(btn(label,()=>g.key(k))));
+    return g;
+  });
+  panel("pong","Beat the computer. Move with the mouse, touch, or up and down arrows.",(c,canvas,status,controls)=>{
+    let y,ai,x,by,vx,vy,score,op;const g={running:false};
+    function serve(dir){x=180;by=200;vx=dir*180;vy=(Math.random()-.5)*160;}
+    g.reset=()=>{y=ai=165;score=op=0;serve(1);status.textContent="You 0 · CPU 0";};
+    g.key=()=>{};g.pointer=(x,p)=>{y=Math.max(0,Math.min(330,p-35));};
+    g.update=dt=>{if(keys.has("ArrowUp")||keys.has("w"))y-=240*dt;if(keys.has("ArrowDown")||keys.has("s"))y+=240*dt;y=Math.max(0,Math.min(330,y));ai+=Math.sign(by-(ai+35))*Math.min(Math.abs(by-ai-35),155*dt);ai=Math.max(0,Math.min(330,ai));x+=vx*dt;by+=vy*dt;if(by<5||by>395){by=Math.max(5,Math.min(395,by));vy*=-1;}if(vx<0&&x<25&&x>10&&by>y-5&&by<y+75){vx=Math.abs(vx)*1.04;vy=(by-y-35)*5;}if(vx>0&&x>335&&x<350&&by>ai-5&&by<ai+75){vx=-Math.abs(vx)*1.04;vy=(by-ai-35)*5;}if(x<0){op++;serve(1);}if(x>360){score++;record("pong",score);serve(-1);}status.textContent="You "+score+" · CPU "+op;};
+    g.draw=()=>{bg(c);for(let i=0;i<400;i+=20)rect(c,179,i,2,10,"#675187");rect(c,12,y,10,70,"#00f7ff");rect(c,338,ai,10,70,"#ff2ad4");rect(c,x-5,by-5,10,10,"#ffe600");};
+    return g;
+  });
+  panel("space shooter","Move with arrows or touch the canvas. Press space or tap to fire. Avoid falling enemies.",(c,canvas,status,controls)=>{
+    let x,enemies,shots,spawnTime,fireTime,score;const g={running:false};
+    g.reset=()=>{x=180;enemies=[];shots=[];spawnTime=fireTime=score=0;status.textContent="Score: 0";};
+    function fire(){if(g.running && fireTime<=0){shots.push({x,y:360});fireTime=.18;}}
+    g.key=k=>{if(k===" ")fire();};g.pointer=p=>{x=Math.max(12,Math.min(348,p));};
+    g.update=dt=>{fireTime-=dt;spawnTime-=dt;if(keys.has("ArrowLeft")||keys.has("a"))x-=230*dt;if(keys.has("ArrowRight")||keys.has("d"))x+=230*dt;x=Math.max(12,Math.min(348,x));if(keys.has(" "))fire();if(spawnTime<=0){enemies.push({x:15+Math.random()*330,y:-15});spawnTime=Math.max(.35,1.1-score/200);}
+      shots.forEach(s=>s.y-=350*dt);enemies.forEach(e=>e.y+=(85+score*.12)*dt);
+      for(const s of shots)for(const e of enemies)if(!s.dead&&!e.dead&&Math.abs(s.x-e.x)<15&&Math.abs(s.y-e.y)<17){s.dead=e.dead=true;score+=10;}
+      shots=shots.filter(s=>!s.dead&&s.y>0);enemies=enemies.filter(e=>!e.dead);
+      if(enemies.some(e=>e.y>400||(Math.abs(e.x-x)<19&&e.y>350))){end(g,status,"space shooter",score);return;}status.textContent="Score: "+score;};
+    g.draw=()=>{bg(c);if(!enemies)return;rect(c,x-12,366,24,14,"#00f7ff");rect(c,x-5,357,10,12,"#00f7ff");shots.forEach(s=>rect(c,s.x-2,s.y,4,12,"#ffe600"));enemies.forEach(e=>rect(c,e.x-12,e.y-10,24,20,"#ff2ad4"));};
+    controls.append(btn("fire",fire));return g;
+  });
+})();
+
+</script>
+<!-- END SITE EXTRAS -->
 </body>
 </html>
