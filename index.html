@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>jay429098</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: #f4eaff; font: 22px "VT323", monospace; background-color: #0d0221;
+      background-image: linear-gradient(120deg, #4a0626, #4d2200, #3d3a00, #003d24, #00324d, #1b1464, #43085c, #4a0626);
+      background-size: 400% 400%; animation: rainbow 18s ease infinite; }
+    @keyframes rainbow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    .page { display: grid; grid-template-columns: 260px minmax(0, 1fr) 260px; gap: 30px; max-width: 1350px; margin: 0 auto; padding: 40px 20px; align-items: start; }
+    @media (max-width: 1100px) { .page { grid-template-columns: 260px minmax(0, 1fr); } .settings { grid-column: 1 / -1; } }
+    @media (max-width: 700px) { .page { grid-template-columns: 1fr; } }
+    select { width: 100%; margin: 8px 0 16px; padding: 8px; font: 22px "VT323", monospace; background: #05010d; color: white; border: 3px solid #00f7ff; }
+    .window { background: #12001fee; border: 3px solid #00f7ff; box-shadow: 0 0 14px #00f7ff, 8px 8px 0 #ff2ad4; }
+    .bar { display: flex; justify-content: space-between; padding: 4px 10px; color: #12001f;
+      background: linear-gradient(90deg, #ff4d8d, #ffb23f, #fff05a, #4dff9a, #3fe6ff, #b77bff); }
+    .inside { padding: 18px; }
+    h1, h2, h3, button { font-family: "Press Start 2P", monospace; line-height: 1.5; }
+    h1 { font-size: 20px; text-shadow: 0 0 8px #ff2ad4, 3px 3px 0 #ff2ad4; }
+    h2 { font-size: 12px; color: #39ff14; margin-top: 28px; text-shadow: 0 0 8px #39ff14; }
+    h3 { font-size: 12px; margin: 10px 0; }
+    .icon { width: 40px; height: 40px; fill: currentColor; color: #00f7ff; shape-rendering: crispEdges; filter: drop-shadow(0 0 5px currentColor); }
+    .avatar .icon { width: 96px; height: 96px; color: #39ff14; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+    button { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px; font-size: 11px; cursor: pointer;
+      background: #12001f; color: white; border: 3px solid #ff2ad4; box-shadow: 0 0 12px #ff2ad4, 5px 5px 0 #00f7ff; }
+    button .icon { width: 22px; height: 22px; color: white; }
+    button:active { transform: translate(5px, 5px); box-shadow: none; }
+    button.on { background: #b3128f; }
+    .tab { display: none; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 26px; }
+    .tab.show { display: grid; }
+    #play { grid-template-columns: 1fr; }
+    a.window { color: inherit; text-decoration: none; }
+    .window.card:hover { transform: rotate(-2deg) scale(1.03); border-color: #39ff14; box-shadow: 0 0 22px #39ff14, 8px 8px 0 #ff2ad4; }
+
+    /* minigames */
+    #arena { position: relative; height: 300px; margin: 14px 0; border: 3px dashed #ff2ad4; overflow: hidden; touch-action: manipulation; user-select: none; }
+    #target { display: none; position: absolute; width: 56px; height: 56px; }
+    #target .icon { width: 56px; height: 56px; color: #39ff14; }
+    #aim { display: none; position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid white;
+      border-radius: 50%; box-shadow: 0 0 10px #ff2ad4; pointer-events: none; }
+    .miss { position: absolute; transform: translate(-50%, -50%); color: #ff4d6d; pointer-events: none; }
+    input[type=range] { width: 100%; accent-color: #ff2ad4; }
+    #react { height: 160px; margin-top: 10px; display: flex; align-items: center; justify-content: center; text-align: center;
+      border: 3px solid #00f7ff; background: #2a0b45; user-select: none; touch-action: manipulation; }
+    #react.wait { background: #7a0f2b; }
+    #react.go { background: #0f7a2b; }
+    #cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 14px 0; }
+    #cards button { height: 76px; padding: 0; }
+    #cards button .icon { width: 40px; height: 40px; color: #39ff14; }
+
+    #snake { display: block; width: 100%; max-width: 300px; margin: 14px auto; border: 3px solid #39ff14; background: #05010d; }
+    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 14px 0; }
+    #ttt { display: grid; grid-template-columns: repeat(3, 70px); gap: 12px; justify-content: center; margin: 14px 0; }
+    #ttt button { height: 70px; font-size: 22px; }
+    #simon { display: grid; grid-template-columns: repeat(2, 100px); gap: 12px; justify-content: center; margin: 14px 0; }
+    #simon div { height: 100px; opacity: .3; cursor: pointer; }
+    #simon div.lit { opacity: 1; box-shadow: 0 0 25px white; }
+
+    #play > .window { display: none; }
+    #play > .window.open { display: block; }
+    #picker { margin: 0; justify-content: flex-start; }
+    input[type=number], input[type=text] { display: block; width: 100%; max-width: 280px; margin: 10px 0; padding: 8px; font: 22px "VT323", monospace;
+      background: #05010d; color: white; border: 3px solid #00f7ff; }
+    #cpsBtn { width: 100%; height: 130px; margin-top: 12px; user-select: none; touch-action: manipulation; }
+    .grid { display: grid; grid-template-columns: repeat(5, 48px); gap: 10px; justify-content: center; margin: 14px 0; }
+    .grid button { width: 48px; height: 48px; padding: 0; }
+    .grid button.lit { background: #ffe600; }
+    .grid button.open { background: #3b2257; box-shadow: none; }
+
+    [hidden] { display: none !important; }
+
+    canvas.play { display: block; width: 100%; max-width: 300px; margin: 14px auto; border: 3px solid #00f7ff; background: #05010d; touch-action: none; }
+    #holes { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; justify-content: center; margin: 14px 0; }
+    #holes button { width: 72px; height: 72px; padding: 0; }
+    #holes button .icon { width: 44px; height: 44px; color: #39ff14; }
+    #tiles { display: grid; grid-template-columns: repeat(4, 64px); gap: 8px; justify-content: center; margin: 14px 0; }
+    #tiles div { height: 64px; display: flex; align-items: center; justify-content: center; background: #2a0b45; border: 2px solid #00f7ff; font-size: 30px; }
+
+    #dot { display: none; position: fixed; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+      background: white; box-shadow: 0 0 8px #00f7ff, 0 0 18px #ff2ad4; pointer-events: none; z-index: 20;
+      opacity: 0; transition: transform .15s; }
+    #dot.big { transform: scale(2); }
+    @media (pointer: fine) {
+      *, *::before, *::after { cursor: none !important; }
+      #dot { display: block; }
+    }
+    #glow { position: fixed; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
+      pointer-events: none; z-index: 10; mix-blend-mode: screen; opacity: 0;
+      background: radial-gradient(circle, #00f7ff66, #ff00d433 35%, transparent 70%); }
+    .ripple { position: fixed; width: 20px; height: 8px; margin: -4px 0 0 -10px; border: 2px solid #00f7ff;
+      border-radius: 50%; box-shadow: 0 0 8px #00f7ff; pointer-events: none; z-index: 11; animation: ripple .7s ease-out forwards; }
+    @keyframes ripple { to { transform: scale(6); opacity: 0; } }
+    .drop { position: fixed; width: 5px; height: 5px; background: #00f7ff; box-shadow: 0 0 8px #00f7ff; pointer-events: none; z-index: 11; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <aside class="window">
+      <div class="bar"><span>about_me.txt</span><span>_ □ x</span></div>
+      <div class="inside">
+        <div class="avatar" data-icon="alien"></div>
+        <h1>jay429098</h1>
+        <div>&gt; player online</div>
+        <h2>who i am</h2>
+        <p>all about me.</p>
+        <h2>what i do</h2>
+        <p>valorant, roblox and discord calls with my friends.</p>
+      </div>
+    </aside>
+
+    <main>
+      <div class="buttons">
+        <button class="on" data-tab="games"><span data-icon="pad"></span>games</button>
+        <button data-tab="play"><span data-icon="alien"></span>play</button>
+        <button data-tab="socials"><span data-icon="chat"></span>socials</button>
+        <button data-tab="stuff"><span data-icon="heart"></span>stuff</button>
+      </div>
+
+      <div class="tab show" id="games">
+        <a class="window card" href="https://www.crazygames.com/game/smash-karts" target="_blank">
+          <div class="bar"><span>karts.exe</span><span>x</span></div>
+          <div class="inside"><div data-icon="car"></div><h3>Smash Karts</h3>kart battles</div>
+        </a>
+        <a class="window card" href="https://poki.com" target="_blank">
+          <div class="bar"><span>poki.exe</span><span>x</span></div>
+          <div class="inside"><div data-icon="pad"></div><h3>Poki</h3>pick a game</div>
+        </a>
+        <a class="window card" href="https://www.crazygames.com" target="_blank">
+          <div class="bar"><span>crazy.exe</span><span>x</span></div>
+          <div class="inside"><div data-icon="star"></div><h3>CrazyGames</h3>pick a game</div>
+        </a>
+      </div>
+
+      <div class="tab" id="play">
+        <div id="picker" class="row"></div>
+        <div class="window">
+          <div class="bar"><span>alien_catch.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>hits: <span id="score">0</span> | misses: <span id="missed">0</span> | time: <span id="time">20</span> | best: <span id="best">0</span></div>
+            <div id="arena"><div id="target" data-icon="alien"></div></div>
+            <button id="start">start</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>reaction.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>wait for green, then click. best: <span id="reactBest">-</span></div>
+            <div id="react">click to start</div>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>memory.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>find the pairs. moves: <span id="moves">0</span></div>
+            <div id="cards"></div>
+            <button id="shuffle">new game</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>snake.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>arrows or WASD. score: <span id="snakeScore">0</span></div>
+            <canvas id="snake" width="300" height="300"></canvas>
+            <div class="row"><button data-dir="left">&larr;</button><button data-dir="up">&uarr;</button><button data-dir="down">&darr;</button><button data-dir="right">&rarr;</button></div>
+            <button id="snakeStart">start</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>tictactoe.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>wins: <span id="tttWins">0</span></div>
+            <div id="tttText">you are X</div>
+            <div id="ttt"></div>
+            <button id="tttNew">new game</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>rps.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>rock paper scissors. you <span id="you">0</span> - <span id="cpu">0</span> cpu</div>
+            <div class="row"><button data-rps="0">rock</button><button data-rps="1">paper</button><button data-rps="2">scissors</button></div>
+            <div id="rpsText">pick one</div>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>simon.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>copy the pattern. round: <span id="round">0</span></div>
+            <div id="simon"><div style="background:#ff2ad4"></div><div style="background:#00f7ff"></div><div style="background:#39ff14"></div><div style="background:#ffe600"></div></div>
+            <button id="simonStart">start</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>cps.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>click speed, 5 seconds. best: <span id="cpsBest">0</span> per second</div>
+            <button id="cpsBtn">click to start</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>guess.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>fewest tries: <span id="guessBest">-</span></div>
+            <div id="guessText">guess my number, 1 to 100</div>
+            <input type="number" id="guessIn" min="1">
+            <button id="guessBtn">guess</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>math.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>quick maths. streak: <span id="streak">0</span></div>
+            <h3 id="sum"></h3>
+            <input type="number" id="mathIn">
+            <button id="mathBtn">answer</button>
+            <div id="mathText"></div>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>typing.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>type this exactly. best wpm: <span id="wpm">0</span></div>
+            <h3 id="phrase"></h3>
+            <input type="text" id="typeIn" autocomplete="off">
+            <div id="typeText"></div>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>lights_out.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>wins: <span id="lightWins">0</span></div>
+            <div id="lightText">turn every light off</div>
+            <div id="lights" class="grid"></div>
+            <button id="lightNew">new game</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>mines.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>wins: <span id="mineWins">0</span></div>
+            <div id="mineText">open every safe square. numbers show nearby bombs.</div>
+            <div id="mines" class="grid"></div>
+            <button id="mineNew">new game</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>scramble.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>unscramble the word. score: <span id="words">0</span></div>
+            <h3 id="jumble"></h3>
+            <input type="text" id="wordIn" autocomplete="off">
+            <button id="wordBtn">check</button>
+            <button id="wordSkip">skip</button>
+            <div id="wordText"></div>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>fate_judge.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>survived: <span id="lived">0</span> / <span id="faced">0</span></div>
+            <h3 id="scene"></h3>
+            <input type="text" id="planIn" maxlength="200" autocomplete="off" placeholder="what do you do?">
+            <button id="judgeBtn">judge me</button>
+            <p id="verdict"></p>
+            <button id="nextScene">next scenario</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>party.exe</span><span>x</span></div>
+          <div class="inside">
+            <div id="lobby">
+              <input type="text" id="nick" maxlength="12" autocomplete="off" placeholder="nickname">
+              <button id="hostBtn">start a room</button>
+              <input type="text" id="codeIn" maxlength="6" autocomplete="off" placeholder="room code">
+              <button id="joinBtn">join room</button>
+            </div>
+            <div id="partyText"></div>
+            <div id="room" hidden>
+              <div>players: <span id="players"></span></div>
+              <h3 id="partyScene"></h3>
+              <div id="answerBox">
+                <input type="text" id="partyPlan" maxlength="200" autocomplete="off" placeholder="what do you do?">
+                <button id="sendPlan">send</button>
+              </div>
+              <div id="results"></div>
+              <div class="row" id="hostControls" hidden><button id="roundBtn">new round</button><button id="revealBtn">reveal</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>whack.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>hit the alien. score: <span id="whackScore">0</span></div>
+            <div id="holes"></div>
+            <button id="whackStart">start</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>merge.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>arrows, WASD or buttons. join equal numbers. score: <span id="mergeScore">0</span></div>
+            <div id="tiles"></div>
+            <div class="row"><button data-move="left">&larr;</button><button data-move="up">&uarr;</button><button data-move="down">&darr;</button><button data-move="right">&rarr;</button></div>
+            <button id="mergeNew">new game</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>bricks.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>move your mouse or finger to keep the ball up. score: <span id="bricksScore">0</span></div>
+            <canvas class="play" id="bricks" width="300" height="300"></canvas>
+            <button id="bricksStart">start</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>bird_hop.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>click the box or press space to fly. score: <span id="hopScore">0</span></div>
+            <canvas class="play" id="hop" width="300" height="300"></canvas>
+            <button id="hopStart">start</button>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="bar"><span>meteors.exe</span><span>x</span></div>
+          <div class="inside">
+            <div>move to dodge the meteors. seconds: <span id="dodgeScore">0</span></div>
+            <canvas class="play" id="dodge" width="300" height="300"></canvas>
+            <button id="dodgeStart">start</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab" id="socials">
+        <div class="window card"><div class="bar">discord</div><div class="inside"><div data-icon="chat"></div>friends only.</div></div>
+        <div class="window card"><div class="bar">more</div><div class="inside"><div data-icon="heart"></div>coming soon.</div></div>
+      </div>
+
+      <div class="tab" id="stuff">
+        <div class="window card"><div class="bar">calls.log</div><div class="inside"><div data-icon="heart"></div>hanging out with my friends.</div></div>
+      </div>
+    </main>
+
+    <aside class="window settings">
+      <div class="bar"><span>settings.exe</span><span>x</span></div>
+      <div class="inside">
+        <div>difficulty</div>
+        <select id="level"><option value="0">easy</option><option value="1" selected>normal</option><option value="2">hard</option></select>
+        <div>cursor sensitivity: <span id="sensText">1.0</span></div>
+        <input type="range" id="sens" min="0.2" max="3" step="0.1" value="1">
+        <button id="lockBtn">turn on</button>
+        <p>for mouse users. press Esc to turn off.</p>
+        <h2>high scores</h2>
+        <div id="scores">play a game!</div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="glow"></div>
+  <div id="dot"></div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    const get = function (id) { return document.getElementById(id); };
+
+    // difficulty: pick(easy, normal, hard)
+    let level = 1;
+    function pick(easy, normal, hard) { return [easy, normal, hard][level]; }
+
+    // high scores, saved in this browser
+    let records = {};
+    try { records = JSON.parse(localStorage.getItem("jayScores")) || {}; } catch (e) {}
+    function showRecords() {
+      const names = Object.keys(records);
+      get("scores").textContent = names.length ? "" : "play a game!";
+      names.forEach(function (n) {
+        const row = document.createElement("div");
+        row.textContent = n + ": " + records[n];
+        get("scores").appendChild(row);
+      });
+    }
+    function record(name, value, lowerWins) {
+      const old = records[name];
+      if (!lowerWins && !value) return;
+      if (old !== undefined && (lowerWins ? value >= old : value <= old)) return;
+      records[name] = value;
+      try { localStorage.setItem("jayScores", JSON.stringify(records)); } catch (e) {}
+      showRecords();
+    }
+    showRecords();
+
+    // pixel icons: each # is one square
+    const icons = {
+      alien: ["..#..#..", "...##...", ".######.", "##.##.##", "########", ".#.##.#.", "#......#", ".#....#."],
+      pad:   ["........", ".######.", "##.###.#", "#...#.##", "##.###.#", "########", "##....##", "........"],
+      chat:  [".######.", "########", "#.#.#.##", "########", "########", ".######.", "..##....", ".#......"],
+      star:  ["...##...", "...##...", "..####..", "########", ".######.", "..####..", ".##..##.", "##....##"],
+      car:   ["........", "..####..", ".##..##.", "########", "########", "########", ".##..##.", "........"],
+      heart: [".##..##.", "########", "########", "########", ".######.", "..####..", "...##...", "........"]
+    };
+    function icon(name) {
+      let squares = "";
+      icons[name].forEach(function (row, y) {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] === "#") squares += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+        }
+      });
+      return '<svg class="icon" viewBox="0 0 8 8">' + squares + '</svg>';
+    }
+    document.querySelectorAll("[data-icon]").forEach(function (spot) { spot.innerHTML = icon(spot.dataset.icon); });
+
+    // menu buttons
+    document.querySelectorAll(".buttons button").forEach(function (b) {
+      b.onclick = function () {
+        if (running) stopGame();
+        stopSnake(); stopArcade();
+        document.querySelectorAll(".buttons button, .tab").forEach(function (el) { el.classList.remove("on", "show"); });
+        b.classList.add("on");
+        get(b.dataset.tab).classList.add("show");
+      };
+    });
+
+    // ---------- alien catch ----------
+    const arena = get("arena"), target = get("target"), start = get("start");
+    let running = false, score = 0, missed = 0, time = 20, best = 0;
+    let timer, hop;
+
+    function updateText() {
+      get("score").textContent = score;
+      get("missed").textContent = missed;
+      get("time").textContent = time;
+      get("best").textContent = best;
+    }
+    function moveAlien() {
+      target.style.left = Math.random() * (arena.clientWidth - 56) + "px";
+      target.style.top = Math.random() * (arena.clientHeight - 56) + "px";
+      clearTimeout(hop);
+      hop = setTimeout(moveAlien, pick(1300, 900, 600));
+    }
+    function startGame() {
+      running = true;
+      score = 0; missed = 0; time = 20;
+      updateText();
+      start.textContent = "stop";
+      arena.querySelectorAll(".miss").forEach(function (m) { m.remove(); });
+      target.style.display = "block";
+      moveAlien();
+      timer = setInterval(function () {
+        time--;
+        updateText();
+        if (time === 0) stopGame();
+      }, 1000);
+    }
+    function stopGame() {
+      running = false;
+      clearInterval(timer);
+      clearTimeout(hop);
+      target.style.display = "none";
+      start.textContent = "start";
+      best = Math.max(best, score);
+      record("alien catch", score);
+      updateText();
+    }
+    start.onclick = function () { if (running) stopGame(); else startGame(); };
+    arena.addEventListener("pointerdown", function (e) {
+      if (!running) return;
+      const area = arena.getBoundingClientRect();
+      const x = e.clientX - area.left - arena.clientLeft;
+      const y = e.clientY - area.top - arena.clientTop;
+      const HITBOX = pick(30, 20, 6); // bigger = easier
+      const hit = x >= target.offsetLeft - HITBOX && x <= target.offsetLeft + 56 + HITBOX &&
+                  y >= target.offsetTop - HITBOX && y <= target.offsetTop + 56 + HITBOX;
+      if (hit) {
+        score++;
+        moveAlien();
+      } else {
+        missed++;
+        const mark = document.createElement("div");
+        mark.className = "miss";
+        mark.textContent = "x";
+        mark.style.left = x + "px";
+        mark.style.top = y + "px";
+        arena.appendChild(mark);
+        setTimeout(function () { mark.remove(); }, 800);
+      }
+      updateText();
+    });
+
+    // ---------- reaction test ----------
+    const react = get("react");
+    let reactWait, goTime = 0, reactBest = 0;
+    react.addEventListener("pointerdown", function () {
+      if (react.className === "wait") {
+        clearTimeout(reactWait);
+        react.className = "";
+        react.textContent = "too early! click to try again";
+      } else if (react.className === "go") {
+        const ms = Math.round(performance.now() - goTime);
+        reactBest = reactBest ? Math.min(reactBest, ms) : ms;
+        get("reactBest").textContent = reactBest + " ms";
+        record("reaction ms", ms, true);
+        react.className = "";
+        react.textContent = ms + " ms! click to go again";
+      } else {
+        react.className = "wait";
+        react.textContent = "wait...";
+        reactWait = setTimeout(function () {
+          react.className = "go";
+          react.textContent = "CLICK!";
+          goTime = performance.now();
+        }, 1000 + Math.random() * 3000);
+      }
+    });
+
+    // ---------- memory match ----------
+    let first = null, busy = false, moves = 0, pairs = 0, flipBack;
+    function newMemory() {
+      clearTimeout(flipBack);
+      first = null; busy = false; moves = 0; pairs = 0;
+      get("moves").textContent = 0;
+      const names = Object.keys(icons);
+      const deck = names.concat(names);
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const swap = deck[i]; deck[i] = deck[j]; deck[j] = swap;
+      }
+      get("cards").innerHTML = "";
+      deck.forEach(function (name) {
+        const card = document.createElement("button");
+        card.textContent = "?";
+        card.onclick = function () {
+          if (busy || card.textContent !== "?") return;
+          card.innerHTML = icon(name);
+          if (!first) { first = { card: card, name: name }; return; }
+          moves++;
+          get("moves").textContent = moves;
+          if (first.name === name) {
+            pairs++;
+            first = null;
+            if (pairs === names.length) { record("memory moves", moves, true); get("moves").textContent = moves + " - you win!"; }
+          } else {
+            busy = true;
+            const old = first.card;
+            first = null;
+            flipBack = setTimeout(function () {
+              old.textContent = "?";
+              card.textContent = "?";
+              busy = false;
+            }, pick(1200, 700, 350));
+          }
+        };
+        get("cards").appendChild(card);
+      });
+    }
+    get("shuffle").onclick = newMemory;
+    newMemory();
+
+    // ---------- snake ----------
+    const ctx = get("snake").getContext("2d");
+    const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const keys = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right" };
+    let snake, food, dir, nextDir, snakeTimer = null;
+    function placeFood() {
+      do { food = [Math.floor(Math.random() * 15), Math.floor(Math.random() * 15)]; }
+      while (snake.some(function (p) { return p[0] === food[0] && p[1] === food[1]; }));
+    }
+    function drawSnake() {
+      ctx.clearRect(0, 0, 300, 300);
+      ctx.fillStyle = "#ff2ad4";
+      ctx.fillRect(food[0] * 20 + 2, food[1] * 20 + 2, 16, 16);
+      ctx.fillStyle = "#39ff14";
+      snake.forEach(function (p) { ctx.fillRect(p[0] * 20 + 1, p[1] * 20 + 1, 18, 18); });
+    }
+    function stopSnake() {
+      clearInterval(snakeTimer);
+      snakeTimer = null;
+      get("snakeStart").textContent = "start";
+    }
+    function stepSnake() {
+      dir = nextDir;
+      const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
+      const eat = head[0] === food[0] && head[1] === food[1];
+      const body = eat ? snake : snake.slice(0, -1);
+      const crash = head[0] < 0 || head[1] < 0 || head[0] > 14 || head[1] > 14 ||
+                    body.some(function (p) { return p[0] === head[0] && p[1] === head[1]; });
+      if (crash) { stopSnake(); get("snakeStart").textContent = "play again"; return; }
+      snake = [head].concat(body);
+      if (eat) { get("snakeScore").textContent = snake.length - 3; record("snake", snake.length - 3); placeFood(); }
+      drawSnake();
+    }
+    function turn(name) {
+      const d = dirs[name];
+      if (snakeTimer && (d[0] + dir[0] || d[1] + dir[1])) nextDir = d;
+    }
+    get("snakeStart").onclick = function () {
+      if (snakeTimer) { stopSnake(); return; }
+      snake = [[7, 7], [6, 7], [5, 7]];
+      dir = nextDir = dirs.right;
+      get("snakeScore").textContent = 0;
+      get("snakeStart").textContent = "stop";
+      placeFood();
+      drawSnake();
+      snakeTimer = setInterval(stepSnake, pick(200, 140, 90));
+    };
+    document.addEventListener("keydown", function (e) {
+      const name = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (name && snakeTimer && e.target.tagName !== "INPUT") { e.preventDefault(); turn(name); }
+    });
+    document.querySelectorAll("[data-dir]").forEach(function (b) { b.onclick = function () { turn(b.dataset.dir); }; });
+
+    const wins = { ttt: 0, light: 0, mine: 0 };
+    function addWin(key, name) {
+      get(key + "Wins").textContent = ++wins[key];
+      record(name, wins[key]);
+    }
+
+    // ---------- tic tac toe ----------
+    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const cells = [];
+    let over = false;
+    function winner(mark) {
+      return lines.some(function (l) { return l.every(function (i) { return cells[i].textContent === mark; }); });
+    }
+    function freeCells() { return cells.filter(function (c) { return !c.textContent; }); }
+    function finishing(mark) {
+      return freeCells().find(function (c) {
+        c.textContent = mark;
+        const yes = winner(mark);
+        c.textContent = "";
+        return yes;
+      });
+    }
+    function rate(mark) {
+      const other = mark === "O" ? "X" : "O";
+      if (winner(other)) return -1;
+      const free = freeCells();
+      if (!free.length) return 0;
+      return Math.max.apply(null, free.map(function (c) {
+        c.textContent = mark;
+        const value = -rate(other);
+        c.textContent = "";
+        return value;
+      }));
+    }
+    function bestMove() {
+      let choice, top = -2;
+      freeCells().forEach(function (c) {
+        c.textContent = "O";
+        const value = -rate("X");
+        c.textContent = "";
+        if (value > top) { top = value; choice = c; }
+      });
+      return choice;
+    }
+    function endTurn(mark, message) {
+      if (winner(mark)) { over = true; get("tttText").textContent = message; if (mark === "X") addWin("ttt", "tic tac toe wins"); }
+      else if (!freeCells().length) { over = true; get("tttText").textContent = "draw!"; }
+    }
+    for (let i = 0; i < 9; i++) {
+      const c = document.createElement("button");
+      c.onclick = function () {
+        if (over || c.textContent) return;
+        c.textContent = "X";
+        endTurn("X", "you win!");
+        if (over) return;
+        const free = freeCells();
+        const any = free[Math.floor(Math.random() * free.length)];
+        // easy: random. normal: wins or blocks. hard: unbeatable
+        const move = level === 0 ? any : level === 1 ? finishing("O") || finishing("X") || any : bestMove();
+        move.textContent = "O";
+        endTurn("O", "cpu wins!");
+      };
+      cells.push(c);
+      get("ttt").appendChild(c);
+    }
+    get("tttNew").onclick = function () {
+      over = false;
+      cells.forEach(function (c) { c.textContent = ""; });
+      get("tttText").textContent = "you are X";
+    };
+
+    // ---------- rock paper scissors ----------
+    const hands = ["rock", "paper", "scissors"];
+    let you = 0, cpu = 0;
+    document.querySelectorAll("[data-rps]").forEach(function (b) {
+      b.onclick = function () {
+        const me = Number(b.dataset.rps), them = Math.floor(Math.random() * 3);
+        const result = (me - them + 3) % 3;
+        if (result === 1) record("rps wins", ++you);
+        if (result === 2) cpu++;
+        get("you").textContent = you;
+        get("cpu").textContent = cpu;
+        get("rpsText").textContent = "cpu picked " + hands[them] + ". " + ["tie!", "you win!", "you lose!"][result];
+      };
+    });
+
+    // ---------- simon ----------
+    const pads = Array.from(get("simon").children);
+    let pattern = [], step = 0, listening = false, waits = [];
+    function flash(i) {
+      pads[i].classList.add("lit");
+      setTimeout(function () { pads[i].classList.remove("lit"); }, 300);
+    }
+    function nextRound() {
+      listening = false;
+      step = 0;
+      pattern.push(Math.floor(Math.random() * 4));
+      get("round").textContent = pattern.length;
+      waits = pattern.map(function (p, i) { return setTimeout(function () { flash(p); }, 700 + i * pick(700, 500, 330)); });
+      waits.push(setTimeout(function () { listening = true; }, 700 + pattern.length * pick(700, 500, 330)));
+    }
+    get("simonStart").onclick = function () {
+      waits.forEach(clearTimeout);
+      pattern = [];
+      get("simonStart").textContent = "restart";
+      nextRound();
+    };
+    pads.forEach(function (pad, i) {
+      pad.addEventListener("pointerdown", function () {
+        if (!listening) return;
+        flash(i);
+        if (pattern[step] !== i) {
+          listening = false;
+          get("simonStart").textContent = "wrong! try again";
+          return;
+        }
+        step++;
+        if (step === pattern.length) { record("simon", pattern.length); nextRound(); }
+      });
+    });
+
+    // ---------- click speed ----------
+    const cpsBtn = get("cpsBtn");
+    let clicks = 0, cpsOn = false, cpsDone = false, cpsBest = 0;
+    cpsBtn.addEventListener("pointerdown", function () {
+      if (cpsDone) return;
+      if (!cpsOn) {
+        cpsOn = true; clicks = 0;
+        setTimeout(function () {
+          cpsOn = false; cpsDone = true;
+          cpsBest = Math.max(cpsBest, clicks / 5);
+          get("cpsBest").textContent = cpsBest;
+          record("clicks per sec", cpsBest);
+          cpsBtn.textContent = clicks / 5 + " per second!";
+          setTimeout(function () { cpsDone = false; }, 1500);
+        }, 5000);
+      }
+      clicks++;
+      cpsBtn.textContent = clicks + " clicks";
+    });
+
+    // press Enter to send an answer
+    function onEnter(input, action) {
+      get(input).addEventListener("keydown", function (e) { if (e.key === "Enter") action(); });
+    }
+    const random = function (n) { return Math.floor(Math.random() * n); };
+
+    // ---------- guess the number ----------
+    let secret = random(100) + 1, tries = 0, guessBest = 0;
+    function newSecret() {
+      const top = pick(50, 100, 500);
+      secret = random(top) + 1; tries = 0;
+      get("guessText").textContent = "guess my number, 1 to " + top;
+    }
+    function guess() {
+      const n = Number(get("guessIn").value);
+      if (!n) return;
+      tries++;
+      if (n === secret) {
+        const used = tries;
+        guessBest = guessBest ? Math.min(guessBest, used) : used;
+        get("guessBest").textContent = guessBest;
+        record("guess tries", used, true);
+        newSecret();
+        get("guessText").textContent = "got it in " + used + "! new number picked.";
+      } else {
+        get("guessText").textContent = n + (n < secret ? " is too low" : " is too high");
+      }
+      get("guessIn").value = "";
+    }
+    get("guessBtn").onclick = guess;
+    onEnter("guessIn", guess);
+
+    // ---------- quick maths ----------
+    let answer, streak = 0;
+    function newSum() {
+      const max = pick(6, 12, 25);
+      const a = random(max) + 1, b = random(max) + 1, times = random(2);
+      answer = times ? a * b : a + b;
+      get("sum").textContent = a + (times ? " x " : " + ") + b;
+      get("mathIn").value = "";
+    }
+    function checkSum() {
+      if (get("mathIn").value === "") return;
+      const right = Number(get("mathIn").value) === answer;
+      streak = right ? streak + 1 : 0;
+      get("streak").textContent = streak;
+      record("maths streak", streak);
+      get("mathText").textContent = right ? "correct!" : "nope, it was " + answer;
+      newSum();
+    }
+    get("mathBtn").onclick = checkSum;
+    onEnter("mathIn", checkSum);
+    newSum();
+
+    // ---------- typing test ----------
+    const phrases = ["the alien ate my homework", "neon lights and late night games", "one more round then bed", "my cursor is faster than yours"];
+    let typeStart = 0;
+    function newPhrase() {
+      const extra = pick("", "", " and the robots want a rematch");
+      get("phrase").textContent = level === 0 ? ["cool cat", "red rocket", "good game", "neon sun"][random(4)] : phrases[random(phrases.length)] + extra;
+      get("typeIn").value = "";
+      typeStart = 0;
+    }
+    get("typeIn").addEventListener("input", function () {
+      const typed = get("typeIn").value, goal = get("phrase").textContent;
+      if (!typeStart) typeStart = performance.now();
+      if (typed.toLowerCase() === goal) {
+        const seconds = Math.max((performance.now() - typeStart) / 1000, 1);
+        const speed = Math.round(goal.length / 5 / (seconds / 60));
+        get("typeText").textContent = speed + " words per minute!";
+        get("wpm").textContent = Math.max(speed, Number(get("wpm").textContent));
+        record("typing wpm", speed);
+        newPhrase();
+      }
+    });
+    newPhrase();
+
+    // 5 x 5 boards
+    function board(id, onClick) {
+      const list = [];
+      for (let i = 0; i < 25; i++) {
+        const b = document.createElement("button");
+        b.onclick = function () { onClick(i); };
+        get(id).appendChild(b);
+        list.push(b);
+      }
+      return list;
+    }
+    function near(i, diagonal) {
+      const out = [];
+      for (let j = 0; j < 25; j++) {
+        const dx = Math.abs(i % 5 - j % 5), dy = Math.abs(Math.floor(i / 5) - Math.floor(j / 5));
+        if (i !== j && dx <= 1 && dy <= 1 && (diagonal || dx + dy === 1)) out.push(j);
+      }
+      return out;
+    }
+
+    // ---------- lights out ----------
+    let solved = false;
+    const lights = board("lights", function (i) {
+      if (solved) return;
+      press(i);
+      if (!lights.some(function (b) { return b.classList.contains("lit"); })) {
+        solved = true;
+        get("lightText").textContent = "you win!";
+        addWin("light", "lights out wins");
+      }
+    });
+    function press(i) {
+      near(i, false).concat(i).forEach(function (j) { lights[j].classList.toggle("lit"); });
+    }
+    function newLights() {
+      solved = false;
+      get("lightText").textContent = "turn every light off";
+      lights.forEach(function (b) { b.classList.remove("lit"); });
+      // random presses, so it can always be solved
+      while (!lights.some(function (b) { return b.classList.contains("lit"); })) {
+        for (let i = 0; i < pick(3, 8, 14); i++) press(random(25));
+      }
+    }
+    get("lightNew").onclick = newLights;
+    newLights();
+
+    // ---------- minesweeper ----------
+    let bombs, dead, opened;
+    const mines = board("mines", function (i) {
+      if (dead) return;
+      // first click is always safe
+      if (!bombs.size) {
+        while (bombs.size < pick(3, 5, 8)) { const r = random(25); if (r !== i) bombs.add(r); }
+      }
+      if (bombs.has(i)) {
+        dead = true;
+        bombs.forEach(function (j) { mines[j].textContent = "*"; });
+        get("mineText").textContent = "boom! try again.";
+        return;
+      }
+      open(i);
+      if (opened.size === 25 - bombs.size) { dead = true; get("mineText").textContent = "you win!"; addWin("mine", "mines wins"); }
+    });
+    function open(i) {
+      if (opened.has(i)) return;
+      opened.add(i);
+      const count = near(i, true).filter(function (j) { return bombs.has(j); }).length;
+      mines[i].classList.add("open");
+      mines[i].textContent = count || "";
+      if (!count) near(i, true).forEach(open);
+    }
+    function newMines() {
+      bombs = new Set(); opened = new Set(); dead = false;
+      mines.forEach(function (b) { b.textContent = ""; b.classList.remove("open"); });
+      get("mineText").textContent = "open every safe square. numbers show nearby bombs.";
+    }
+    get("mineNew").onclick = newMines;
+    newMines();
+
+    // ---------- word scramble ----------
+    const wordList = ["alien", "gamer", "rainbow", "pixel", "cursor", "arcade", "rocket", "planet", "dragon", "castle"];
+    let word = "", words = 0;
+    function newWord() {
+      const last = word;
+      const list = level === 0 ? ["cat", "sun", "game", "star", "moon", "fish"] : level === 1 ? wordList : ["keyboard", "asteroid", "spaceship", "adventure", "lightning", "treasure"];
+      while (word === last) word = list[random(list.length)];
+      let mixed = word;
+      while (mixed === word) mixed = word.split("").sort(function () { return Math.random() - 0.5; }).join("");
+      get("jumble").textContent = mixed;
+      get("wordIn").value = "";
+    }
+    function checkWord() {
+      if (get("wordIn").value.trim().toLowerCase() === word) {
+        get("words").textContent = ++words;
+        record("words", words);
+        get("wordText").textContent = "correct!";
+        newWord();
+      } else {
+        get("wordText").textContent = "not yet, try again";
+      }
+    }
+    get("wordBtn").onclick = checkWord;
+    get("wordSkip").onclick = function () { get("wordText").textContent = "it was " + word; newWord(); };
+    onEnter("wordIn", checkWord);
+    newWord();
+
+    // ---------- fate judge (a pretend robot judge: it looks for words in your plan) ----------
+    const scenes = [
+      { text: "robots come to life and take over your house!", good: ["water", "unplug", "power", "battery", "magnet", "hide", "run", "emp", "switch"] },
+      { text: "a giant shark is circling your tiny boat!", good: ["paddle", "row", "still", "quiet", "shore", "flare", "radio", "help", "distract"] },
+      { text: "zombies are at your school door!", good: ["lock", "barricade", "hide", "quiet", "run", "roof", "window", "escape", "help"] },
+      { text: "you wake up stuck inside a video game!", good: ["tutorial", "quest", "save", "map", "team", "quit", "menu", "level", "glitch"] },
+      { text: "a dragon wants to eat your snacks!", good: ["share", "give", "trade", "talk", "hide", "cook", "friend", "distract", "run"] }
+    ];
+    const bad = ["nothing", "cry", "sleep", "hug", "lick", "give up", "scream", "wait"];
+    let scene = -1, judged = false, lived = 0, faced = 0;
+    function newScene() {
+      const last = scene;
+      while (scene === last) scene = random(scenes.length);
+      judged = false;
+      get("scene").textContent = scenes[scene].text;
+      get("planIn").value = "";
+      get("verdict").textContent = "";
+    }
+    function ruling(scene, plan) {
+      plan = plan.toLowerCase();
+      // match whole words, so "row" does not count inside "throw"
+      const has = function (w) { return new RegExp("\\b" + w + "(s|ing)?\\b").test(plan); };
+      const smart = scenes[scene].good.filter(has);
+      const silly = bad.filter(has);
+      const luck = random(30);
+      const chance = Math.max(0, Math.min(100, 25 + smart.length * 25 - silly.length * 25 + luck));
+      const alive = chance >= pick(45, 55, 70);
+      let why = smart.length ? "'" + smart.join("' and '") + "' was a smart move." : "i could not find a smart move in there.";
+      if (silly.length) why += " but '" + silly.join("' and '") + "'? really?";
+      return { alive: alive, text: (alive ? "YOU SURVIVE. " : "YOU DID NOT MAKE IT. ") + why + " (score " + chance + "/100)" };
+    }
+    function judge() {
+      if (judged) return;
+      const plan = get("planIn").value.trim().toLowerCase();
+      if (plan.split(/\s+/).length < 3) {
+        get("verdict").textContent = "JUDGE-BOT: that is not a plan. give me at least 3 words.";
+        return;
+      }
+      judged = true;
+      const result = ruling(scene, plan);
+      const alive = result.alive;
+      faced++;
+      if (alive) lived++;
+      get("lived").textContent = lived;
+      record("fate survived", lived);
+      get("faced").textContent = faced;
+      get("verdict").textContent = "JUDGE-BOT: " + result.text;
+    }
+    get("judgeBtn").onclick = judge;
+    get("nextScene").onclick = newScene;
+    onEnter("planIn", judge);
+    newScene();
+
+    // ---------- party: multiplayer fate judge ----------
+    // the host's browser runs the room. friends connect to it with the code.
+    const PREFIX = "jay429098-fate-";
+    let peer = null, hostLink = null, isHost = false, myName = "";
+    let guests = [];
+    let game = { scene: -1, round: 0, players: [], results: [] };
+    let answers = {}, seenRound = 0;
+
+    function say(text) { get("partyText").textContent = text; }
+    function cleanName(n) { return String(n || "").trim().slice(0, 12) || "player"; }
+
+    function render() {
+      get("room").hidden = false;
+      get("lobby").hidden = true;
+      get("hostControls").hidden = !isHost;
+      get("players").textContent = game.players.join(", ");
+      get("partyScene").textContent = game.scene < 0 ? "waiting for the host to start..." : scenes[game.scene].text;
+      if (game.round !== seenRound) { seenRound = game.round; get("partyPlan").value = ""; say(""); }
+      get("answerBox").hidden = game.scene < 0 || game.results.length > 0;
+      get("results").textContent = "";
+      game.results.forEach(function (line) {
+        const p = document.createElement("p");
+        p.textContent = line;
+        get("results").appendChild(p);
+      });
+    }
+
+    // host only
+    function share() {
+      game.players = [myName].concat(guests.map(function (g) { return g.name; }));
+      guests.forEach(function (g) { g.link.send(game); });
+      render();
+    }
+    function reveal() {
+      if (game.scene < 0 || game.results.length) return;
+      game.results = Object.keys(answers).map(function (id) {
+        const a = answers[id];
+        return a.name + ": \"" + a.plan + "\" - " + ruling(game.scene, a.plan).text;
+      });
+      share();
+    }
+    function takeAnswer(id, name, plan) {
+      if (game.scene < 0 || game.results.length) return;
+      answers[id] = { name: name, plan: String(plan).slice(0, 200) };
+      const everyone = ["host"].concat(guests.map(function (g) { return g.link.peer; }));
+      if (everyone.every(function (p) { return answers[p]; })) reveal();
+    }
+
+    function ready() {
+      if (typeof Peer === "undefined") { say("multiplayer could not load. check your internet."); return false; }
+      myName = cleanName(get("nick").value);
+      if (peer) peer.destroy();
+      return true;
+    }
+
+    get("hostBtn").onclick = function () {
+      if (!ready()) return;
+      const code = Math.random().toString(36).slice(2, 8).padEnd(6, "x");
+      say("making your room...");
+      peer = new Peer(PREFIX + code);
+      peer.on("open", function () {
+        isHost = true;
+        say("room code: " + code + " (keep this tab open)");
+        share();
+      });
+      peer.on("error", function () { say("could not connect. try again."); });
+      peer.on("connection", function (link) {
+        link.on("data", function (msg) {
+          const guest = guests.find(function (g) { return g.link === link; });
+          if (msg.type === "join" && !guest) {
+            if (guests.length >= 7) { link.close(); return; }
+            guests.push({ link: link, name: cleanName(msg.name) });
+            share();
+          }
+          if (msg.type === "plan" && guest) takeAnswer(link.peer, guest.name, msg.plan);
+        });
+        link.on("close", function () {
+          guests = guests.filter(function (g) { return g.link !== link; });
+          share();
+        });
+      });
+    };
+
+    get("joinBtn").onclick = function () {
+      const code = get("codeIn").value.trim().toLowerCase();
+      if (!code) { say("type the room code first"); return; }
+      if (!ready()) return;
+      say("joining...");
+      peer = new Peer();
+      peer.on("error", function () { say("could not find that room. check the code."); });
+      peer.on("open", function () {
+        hostLink = peer.connect(PREFIX + code);
+        hostLink.on("open", function () { say("you are in!"); hostLink.send({ type: "join", name: myName }); });
+        hostLink.on("data", function (state) { game = state; render(); });
+        hostLink.on("close", function () { say("the host left. refresh the page to join again."); });
+      });
+    };
+
+    get("roundBtn").onclick = function () {
+      game.scene = random(scenes.length);
+      game.round++;
+      game.results = [];
+      answers = {};
+      share();
+    };
+    get("revealBtn").onclick = reveal;
+
+    function sendPlan() {
+      const plan = get("partyPlan").value.trim();
+      if (plan.split(/\s+/).length < 3) { say("write at least 3 words"); return; }
+      say("sent! waiting for the others...");
+      if (isHost) takeAnswer("host", myName, plan);
+      else hostLink.send({ type: "plan", plan: plan });
+    }
+    get("sendPlan").onclick = sendPlan;
+    onEnter("partyPlan", sendPlan);
+
+    // ---------- whack an alien ----------
+    let whackTimer = null, whackEnd, mole = -1, whacks = 0;
+    const holes = [];
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement("button");
+      b.addEventListener("pointerdown", function () {
+        if (i !== mole) return;
+        get("whackScore").textContent = ++whacks;
+        record("whack", whacks);
+        b.innerHTML = "";
+        mole = -1;
+      });
+      holes.push(b);
+      get("holes").appendChild(b);
+    }
+    function stopWhack() {
+      clearInterval(whackTimer);
+      clearTimeout(whackEnd);
+      holes.forEach(function (b) { b.innerHTML = ""; });
+      mole = -1;
+      get("whackStart").textContent = "start";
+    }
+    get("whackStart").onclick = function () {
+      stopWhack();
+      whacks = 0;
+      get("whackScore").textContent = 0;
+      get("whackStart").textContent = "go!";
+      whackTimer = setInterval(function () {
+        holes.forEach(function (b) { b.innerHTML = ""; });
+        mole = random(9);
+        holes[mole].innerHTML = icon("alien");
+      }, pick(1000, 700, 450));
+      whackEnd = setTimeout(stopWhack, 20000);
+    };
+
+    // ---------- number merge ----------
+    let grid, mergeScore;
+    const tiles = [];
+    for (let i = 0; i < 16; i++) { tiles.push(get("tiles").appendChild(document.createElement("div"))); }
+    function addTile() {
+      const empty = grid.map(function (v, i) { return v ? -1 : i; }).filter(function (i) { return i >= 0; });
+      if (empty.length) grid[empty[random(empty.length)]] = Math.random() < pick(0.6, 0.9, 1) ? 2 : 4;
+    }
+    function showTiles() {
+      tiles.forEach(function (t, i) { t.textContent = grid[i] || ""; });
+      get("mergeScore").textContent = mergeScore;
+      record("merge", mergeScore);
+    }
+    function move(way) {
+      let changed = false;
+      for (let n = 0; n < 4; n++) {
+        const line = [0, 1, 2, 3].map(function (k) {
+          if (way === "left") return n * 4 + k;
+          if (way === "right") return n * 4 + 3 - k;
+          if (way === "up") return k * 4 + n;
+          return (3 - k) * 4 + n;
+        });
+        const values = line.map(function (i) { return grid[i]; }).filter(Boolean);
+        for (let k = 0; k < values.length - 1; k++) {
+          if (values[k] === values[k + 1]) { values[k] *= 2; mergeScore += values[k]; values.splice(k + 1, 1); }
+        }
+        line.forEach(function (i, k) {
+          const v = values[k] || 0;
+          if (grid[i] !== v) changed = true;
+          grid[i] = v;
+        });
+      }
+      if (changed) { addTile(); showTiles(); }
+    }
+    function newMerge() {
+      grid = new Array(16).fill(0);
+      mergeScore = 0;
+      addTile(); addTile(); showTiles();
+    }
+    get("mergeNew").onclick = newMerge;
+    newMerge();
+    document.querySelectorAll("[data-move]").forEach(function (b) { b.onclick = function () { move(b.dataset.move); }; });
+
+    // ---------- canvas games ----------
+    let loop = null, game2 = "", px = 150, py = 270, bird, pipes, ball, bricks, rocks, frames, points;
+    function stopArcade() {
+      cancelAnimationFrame(loop);
+      loop = null; game2 = "";
+      ["bricks", "hop", "dodge"].forEach(function (id) { get(id + "Start").textContent = "start"; });
+      stopWhack();
+    }
+    function box(c, color, x, y, w, h) { c.fillStyle = color; c.fillRect(x, y, w, h); }
+
+    const updates = {
+      bricks: function (c) {
+        ball.x += ball.dx; ball.y += ball.dy;
+        if (ball.x < 5 || ball.x > 295) ball.dx *= -1;
+        if (ball.y < 5) ball.dy = Math.abs(ball.dy);
+        if (ball.dy > 0 && ball.y > 275 && ball.y < 285 && Math.abs(ball.x - px) < pick(49, 34, 24)) {
+          ball.dy = -Math.abs(ball.dy);
+          ball.dx = (ball.x - px) / 10;
+        }
+        const hit = bricks.findIndex(function (b) { return ball.x > b.x && ball.x < b.x + 46 && ball.y > b.y && ball.y < b.y + 14; });
+        if (hit >= 0) { bricks.splice(hit, 1); ball.dy *= -1; points++; }
+        bricks.forEach(function (b) { box(c, "#ff2ad4", b.x, b.y, 46, 14); });
+        box(c, "#00f7ff", px - pick(45, 30, 20), 282, pick(90, 60, 40), 8);
+        box(c, "#ffe600", ball.x - 5, ball.y - 5, 10, 10);
+        return ball.y > 300 || !bricks.length;
+      },
+      hop: function (c) {
+        const gap = pick(135, 108, 90), speed = pick(1.6, 2, 2.6);
+        bird.v += 0.25; bird.y += bird.v;
+        if (frames === 1 || pipes[pipes.length - 1].x < 130) pipes.push({ x: 300, top: 30 + random(240 - gap), passed: false });
+        box(c, "#4ec0ff", 0, 0, 300, 300);
+        let crash = bird.y < 0 || bird.y > 264;
+        pipes.forEach(function (p) {
+          p.x -= speed;
+          box(c, "#2fbf4a", p.x, 0, 38, p.top);
+          box(c, "#2fbf4a", p.x, p.top + gap, 38, 300);
+          box(c, "#1f8a33", p.x - 3, p.top - 12, 44, 12);
+          box(c, "#1f8a33", p.x - 3, p.top + gap, 44, 12);
+          if (p.x < 82 && p.x + 38 > 62 && (bird.y < p.top || bird.y + 16 > p.top + gap)) crash = true;
+          if (!p.passed && p.x + 38 < 62) { p.passed = true; points++; }
+        });
+        pipes = pipes.filter(function (p) { return p.x > -50; });
+        box(c, "#e0b060", 0, 280, 300, 20);
+        box(c, "#ffd93b", 60, bird.y, 22, 16);                          // body
+        box(c, "#ffd93b", 64, bird.y - 3, 14, 3);
+        box(c, "white", 73, bird.y + 1, 8, 8);                          // eye
+        box(c, "black", 77, bird.y + 3, 3, 4);
+        box(c, "#ff7a1a", 80, bird.y + 9, 9, 5);                        // beak
+        box(c, "white", 58, bird.y + (bird.v < 0 ? 3 : 8), 11, 6);      // wing
+        c.fillStyle = "white";
+        c.font = '24px "Press Start 2P", monospace';
+        c.textAlign = "center";
+        c.fillText(points, 150, 40);
+        return crash;
+      },
+      dodge: function (c) {
+        if (frames % pick(30, 18, 11) === 0) rocks.push({ x: random(280), y: -20, v: 2 + Math.random() * 2 });
+        let crash = false;
+        rocks.forEach(function (r) {
+          r.y += r.v;
+          box(c, "#ff8a00", r.x, r.y, 20, 20);
+          if (Math.abs(r.x + 10 - px) < 17 && Math.abs(r.y + 10 - py) < 17) crash = true;
+        });
+        rocks = rocks.filter(function (r) { return r.y < 320; });
+        box(c, "#39ff14", px - 8, py - 8, 16, 16);
+        points = Math.floor(frames / 60);
+        return crash;
+      }
+    };
+    // runs at the same speed on any screen (60 steps a second)
+    function run(last) {
+      loop = requestAnimationFrame(function (now) {
+        while (now - last >= 16) {
+          last += Math.max(16.67, now - last - 100);
+          const c = get(game2).getContext("2d");
+          c.clearRect(0, 0, 300, 300);
+          frames++;
+          const done = updates[game2](c);
+          get(game2 + "Score").textContent = points;
+          record({ bricks: "bricks", hop: "bird", dodge: "meteor secs" }[game2], points);
+          if (done) { get(game2 + "Start").textContent = "play again"; loop = null; game2 = ""; return; }
+        }
+        run(last);
+      });
+    }
+    ["bricks", "hop", "dodge"].forEach(function (id) {
+      const canvas = get(id);
+      get(id + "Start").onclick = function () {
+        stopArcade();
+        game2 = id; frames = 0; points = 0; px = 150; py = 270;
+        bird = { y: 140, v: 0 }; pipes = []; rocks = [];
+        const speed = pick(0.75, 1, 1.4);
+        ball = { x: 150, y: 200, dx: 2 * speed, dy: -3 * speed };
+        bricks = [];
+        for (let i = 0; i < 24; i++) bricks.push({ x: 3 + (i % 6) * 50, y: 20 + Math.floor(i / 6) * 20 });
+        get(id + "Start").textContent = "restart";
+        run(performance.now());
+      };
+      function follow(e) {
+        const r = canvas.getBoundingClientRect();
+        px = (e.clientX - r.left) * 300 / r.width;
+        py = (e.clientY - r.top) * 300 / r.height;
+      }
+      canvas.addEventListener("pointermove", follow);
+      canvas.addEventListener("pointerdown", function (e) {
+        follow(e);
+        if (game2 === "hop") bird.v = -4.5;
+      });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.target.tagName === "INPUT") return;
+      if (game2 === "hop" && e.code === "Space") { e.preventDefault(); bird.v = -4.5; }
+      const way = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      const open = get("tiles").closest(".window");
+      if (way && open.classList.contains("open") && get("play").classList.contains("show")) { e.preventDefault(); move(way); }
+    });
+
+    // ---------- difficulty switch ----------
+    get("level").onchange = function () {
+      level = Number(get("level").value);
+      if (running) stopGame();
+      stopSnake(); stopArcade();
+      waits.forEach(clearTimeout); pattern = []; listening = false;
+      newMemory(); newMines(); newLights(); newSum(); newPhrase(); newWord(); newSecret(); newMerge();
+      get("tttNew").onclick();
+    };
+
+    // ---------- cursor sensitivity ----------
+    // the mouse is locked to the page and we move our own dot at your speed
+    const sens = get("sens"), lockBtn = get("lockBtn");
+    let locked = false, vx = 0, vy = 0;
+    sens.oninput = function () { get("sensText").textContent = Number(sens.value).toFixed(1); };
+    function send(el, type) {
+      el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: vx, clientY: vy }));
+    }
+    function under() { return document.elementFromPoint(vx, vy) || document.body; }
+
+    lockBtn.onclick = function (e) {
+      if (locked) { document.exitPointerLock(); return; }
+      if (!document.body.requestPointerLock) return;
+      vx = e.clientX; vy = e.clientY;
+      document.body.requestPointerLock();
+    };
+    document.addEventListener("pointerlockchange", function () {
+      locked = document.pointerLockElement === document.body;
+      lockBtn.textContent = locked ? "turn off" : "turn on";
+    });
+    window.addEventListener("mousemove", function (e) {
+      if (!locked || !e.isTrusted) return;
+      vx = Math.max(0, Math.min(innerWidth - 1, vx + e.movementX * sens.value));
+      vy = Math.max(0, Math.min(innerHeight - 1, vy + e.movementY * sens.value));
+      send(under(), "pointermove");
+    }, true);
+    ["pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "click"].forEach(function (type) {
+      window.addEventListener(type, function (e) {
+        if (!locked || !e.isTrusted) return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (type !== "pointerdown" || e.button !== 0) return;
+        const el = under();
+        send(el, "pointerdown");
+        const control = el.closest("button, a, input, select");
+        if (document.activeElement) document.activeElement.blur();
+        if (!control) return;
+        if (control.tagName === "SELECT") {
+          control.selectedIndex = (control.selectedIndex + 1) % control.options.length;
+          control.onchange();
+        } else if (control.type === "range") {
+          const r = control.getBoundingClientRect();
+          control.value = Number(control.min) + (vx - r.left) / r.width * (control.max - control.min);
+          control.oninput();
+        } else if (control.tagName === "INPUT") {
+          control.focus();
+        } else {
+          control.click();
+        }
+      }, true);
+    });
+    // keep scrolling working while locked
+    window.addEventListener("wheel", function (e) {
+      if (!locked) return;
+      e.preventDefault();
+      window.scrollBy(0, e.deltaY);
+    }, { passive: false });
+
+    // ---------- game picker: one game open at a time ----------
+    document.querySelectorAll("#play > .window").forEach(function (w, i) {
+      const b = document.createElement("button");
+      b.textContent = w.querySelector(".bar span").textContent.replace(".exe", "").replace("_", " ");
+      b.onclick = function () {
+        if (running) stopGame();
+        stopSnake(); stopArcade();
+        document.querySelectorAll("#picker button, #play > .window").forEach(function (el) { el.classList.remove("on", "open"); });
+        b.classList.add("on");
+        w.classList.add("open");
+      };
+      get("picker").appendChild(b);
+      if (i === 0) { b.classList.add("on"); w.classList.add("open"); }
+    });
+
+    // ---------- cursor, light and splash ----------
+    const glow = get("glow"), dot = get("dot");
+    document.addEventListener("pointermove", function (e) {
+      [glow, dot].forEach(function (el) {
+        el.style.opacity = 1;
+        el.style.left = e.clientX + "px";
+        el.style.top = e.clientY + "px";
+      });
+      dot.classList.toggle("big", !!e.target.closest("a, button, input, #react, #simon div"));
+    });
+    document.addEventListener("pointerdown", function (e) {
+      function make(type) {
+        const el = document.createElement("div");
+        el.className = type;
+        el.style.left = e.clientX + "px";
+        el.style.top = e.clientY + "px";
+        document.body.appendChild(el);
+        return el;
+      }
+      const ring = make("ripple");
+      setTimeout(function () { ring.remove(); }, 700);
+      for (let i = 0; i < 8; i++) {
+        const drop = make("drop");
+        const x = (Math.random() - 0.5) * 90;
+        const up = 20 + Math.random() * 40;
+        drop.animate([
+          { transform: "translate(0, 0)", opacity: 1, easing: "ease-out" },
+          { transform: "translate(" + x / 2 + "px, " + -up + "px)", opacity: 1, easing: "ease-in" },
+          { transform: "translate(" + x + "px, 10px)", opacity: 0 }
+        ], { duration: 600, fill: "forwards" });
+        setTimeout(function () { drop.remove(); }, 650);
+      }
+    });
+  </script>
+</body>
+</html>
