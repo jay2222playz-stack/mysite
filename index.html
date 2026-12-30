@@ -612,7 +612,7 @@
           if (first.name === name) {
             pairs++;
             first = null;
-            if (pairs === names.length) { record("memory moves", moves, true); get("moves").textContent = moves + " - you win!"; }
+            if (pairs === names.length) { window.dispatchEvent(new Event("jay-win")); record("memory moves", moves, true); get("moves").textContent = moves + " - you win!"; }
           } else {
             busy = true;
             const old = first.card;
@@ -684,7 +684,7 @@
     document.querySelectorAll("[data-dir]").forEach(function (b) { b.onclick = function () { turn(b.dataset.dir); }; });
 
     const wins = { ttt: 0, light: 0, mine: 0 };
-    function addWin(key, name) {
+    function addWin(key, name) { window.dispatchEvent(new Event("jay-win"));
       get(key + "Wins").textContent = ++wins[key];
       record(name, wins[key]);
     }
@@ -761,7 +761,7 @@
       b.onclick = function () {
         const me = Number(b.dataset.rps), them = Math.floor(Math.random() * 3);
         const result = (me - them + 3) % 3;
-        if (result === 1) record("rps wins", ++you);
+        if (result === 1) { window.dispatchEvent(new Event("jay-win")); record("rps wins", ++you); }
         if (result === 2) cpu++;
         get("you").textContent = you;
         get("cpu").textContent = cpu;
@@ -841,7 +841,7 @@
       const n = Number(get("guessIn").value);
       if (!n) return;
       tries++;
-      if (n === secret) {
+      if (n === secret) { window.dispatchEvent(new Event("jay-win"));
         const used = tries;
         guessBest = guessBest ? Math.min(guessBest, used) : used;
         get("guessBest").textContent = guessBest;
@@ -994,7 +994,7 @@
     }
     function checkWord() {
       if (get("wordIn").value.trim().toLowerCase() === word) {
-        get("words").textContent = ++words;
+        window.dispatchEvent(new Event("jay-win")); get("words").textContent = ++words;
         record("words", words);
         get("wordText").textContent = "correct!";
         newWord();
@@ -2041,6 +2041,7 @@
 })();
 
 </script>
+
 <!-- BEGIN SITE EXTRAS -->
 <style>
   body { position:relative; isolation:isolate; }
@@ -2114,7 +2115,7 @@
   const board=el("div"); inner.append(board);
   function updateStats() {
     const plays=Object.values(stats.plays).reduce((a,b)=>a+b,0);
-    statView.replaceChildren(el("div","Game opens: "+plays),el("div","Score updates: "+stats.results));
+    statView.replaceChildren(el("div","Game opens: "+plays),el("div","Wins: "+(stats.wins || 0)),el("div","Personal best updates: "+stats.results));
     Object.entries(stats.plays).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([n,v])=>statView.append(el("div",n+": "+v,"score-row")));
     board.replaceChildren();
     let scores={}; try {scores=JSON.parse(localStorage.getItem("jayScores")) || {};} catch {}
@@ -2123,6 +2124,7 @@
     entries.forEach(([n,v])=>{const r=el("div",undefined,"score-row");r.append(el("span",n),el("span",String(v)));board.append(r);});
   }
   $("lockBtn").closest(".window").append(box);
+  window.addEventListener("jay-win",()=>{stats.wins=(stats.wins || 0)+1;save("jayActivity",stats);updateStats();});
   const originalRecord=record;
   record=function(...args) {
     const before=records[args[0]];
