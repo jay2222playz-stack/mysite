@@ -2047,6 +2047,7 @@
 
 
 
+
 <!-- BEGIN SITE EXTRAS -->
 <style>
   body { position:relative; isolation:isolate; }
@@ -2375,6 +2376,16 @@
   .club-board .selected { outline:3px solid #00f7ff; outline-offset:-3px; }
   .club-board .given { background:#473267; color:#fff; }
   .club-board .hint { background:#187e76; }
+  .chess-board { gap:0; width:min(100%,520px); border:3px solid #343b48; border-radius:6px; overflow:hidden; }
+  .chess-board button { display:grid; place-items:center; border:0; border-radius:0; position:relative; }
+  .chess-board .light { background:#e7d8b9; }
+  .chess-board .dark { background:#77918a; }
+  .chess-board .selected { outline:3px solid #f4b635; outline-offset:-3px; z-index:1; }
+  .chess-board .hint::after { content:""; position:absolute; width:25%; height:25%; border-radius:50%; background:#176b48a8; pointer-events:none; }
+  .chess-board .hint:has(svg)::after { width:92%; height:92%; background:transparent; border:3px solid #176b48; box-sizing:border-box; }
+  .chess-board svg { width:90%; height:90%; overflow:visible; pointer-events:none; }
+  .chess-promotion { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; padding:12px; }
+  .chess-promotion button { min-height:44px; }
   .club-shot { width:100%; max-height:240px; object-fit:contain; background:#090514; }
   .club-canvas { width:100%; max-width:400px; height:auto; display:block; margin:auto; touch-action:none; background:#090514; }
   .club-status { min-height:1.3em; color:#00f7ff; }
@@ -2615,9 +2626,29 @@
     function reset(){cells=Array.from({length:64},(_,i)=>{const r=i>>3,c=i%8;return (r+c)%2?(r<3?-1:r>4?1:0):0;});turn=1;selected=chain=null;over=false;draw();}
     row.append(btn("restart",reset));reset();
   });
-  panel("chess","Play white against a bot. Select a piece and a legal square. Pawns promote to queens automatically.",(area,status,row)=>{
-    const b=board(area,8),symbols={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-    let state,selected,over;
+  panel("chess","You are white. Select a piece, then a highlighted square. Choose a piece when your pawn reaches the last rank.",(area,status,row)=>{
+    const b=board(area,8);b.classList.add("chess-board");
+    const names={k:"King",q:"Queen",r:"Rook",b:"Bishop",n:"Knight",p:"Pawn"};
+    const shapes={
+      p:'<circle cx="24" cy="13" r="6"/><path d="M19 19 Q20 26 15 33 L33 33 Q28 26 29 19 Z"/>',
+      r:'<path d="M13 8 H19 V13 H22 V8 H26 V13 H29 V8 H35 V19 L31 22 L32 33 H16 L17 22 L13 19 Z"/>',
+      n:'<path d="M15 33 Q16 27 21 23 L15 25 L11 21 L16 14 L22 11 L24 6 L28 10 Q37 13 34 24 L31 33 Z"/><circle class="detail" cx="22" cy="15" r="1.5"/>',
+      b:'<path d="M24 5 Q13 14 18 20 L21 23 Q20 28 16 33 H32 Q28 28 27 23 L30 20 Q35 14 24 5 Z"/><path class="line" d="M26 10 L21 17"/>',
+      q:'<path d="M12 13 L18 21 L20 11 L24 20 L28 11 L30 21 L36 13 L32 30 L31 33 H17 L16 30 Z"/><circle cx="12" cy="11" r="2.4"/><circle cx="20" cy="9" r="2.4"/><circle cx="28" cy="9" r="2.4"/><circle cx="36" cy="11" r="2.4"/>',
+      k:'<path d="M22 5 H26 V9 H30 V13 H26 V17 H22 V13 H18 V9 H22 Z"/><path d="M24 18 Q14 12 14 21 Q14 26 19 29 L17 33 H31 L29 29 Q34 26 34 21 Q34 12 24 18 Z"/>'
+    };
+    function piece(p){
+      const white=p===p.toUpperCase(),t=p.toLowerCase(),ns="http://www.w3.org/2000/svg";
+      const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 48 48");svg.setAttribute("aria-hidden","true");
+      svg.setAttribute("fill",white?"#ffffff":"#171a20");svg.setAttribute("stroke",white?"#303640":"#090b10");
+      svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("stroke-linecap","round");
+      svg.innerHTML=shapes[t]+'<path d="M15 33 H33 L36 38 V41 H12 V38 Z"/><path class="line" d="M15 37 H33"/>';
+      svg.querySelectorAll(".line").forEach(e=>{e.setAttribute("fill","none");e.setAttribute("stroke",white?"#59616b":"#aab2bf");e.setAttribute("stroke-width","1.4");});
+      svg.querySelectorAll(".detail").forEach(e=>e.setAttribute("fill",white?"#303640":"#dce2ea"));
+      return svg;
+    }
+    const promotion=make("div",undefined,"chess-promotion");promotion.hidden=true;promotion.style.display="none";area.append(promotion);
+    let state,selected,over,pending=null;
     const side=p=>!p?0:p===p.toUpperCase()?1:-1;
     const inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
     const orth=[[-1,0],[1,0],[0,-1],[0,1]],diag=[[-1,-1],[-1,1],[1,-1],[1,1]],kn=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
@@ -2664,7 +2695,7 @@
       const a=s.cells.slice(),p=a[m.i],who=side(p);a[m.i]="";a[m.j]=p;
       if(m.ep)a[m.j+who*8]="";
       if(m.rookFrom!==undefined){a[m.rookTo]=a[m.rookFrom];a[m.rookFrom]="";}
-      if(p.toLowerCase()==="p"&&(m.j<8||m.j>=56))a[m.j]=who===1?"Q":"q";
+      if(p.toLowerCase()==="p"&&(m.j<8||m.j>=56)){const promoted=m.promotion||"q";a[m.j]=who===1?promoted.toUpperCase():promoted.toLowerCase();}
       let rights=s.rights.filter(r=>r!==m.i&&r!==m.j);
       if(p.toLowerCase()==="k")rights=rights.filter(r=>who===1?r<8:r>=56);
       return {cells:a,rights,ep:p.toLowerCase()==="p"&&Math.abs(m.j-m.i)===16?(m.i+m.j)/2:-1};
@@ -2677,22 +2708,35 @@
       status.textContent=check?(who===1?"Checkmate. Bot wins.":"Checkmate. You win!"):"Stalemate. Draw.";
       if(check&&who===-1)win();return true;
     }
-    function choose(i){
-      if(over)return;const options=legal(state,1),m=options.find(x=>x.i===selected&&x.j===i);
-      if(m){state=apply(state,m);selected=null;if(!finish(-1)){
+    function complete(m){
+      pending=null;promotion.replaceChildren();promotion.style.display="none";promotion.hidden=true;
+      state=apply(state,m);selected=null;if(!finish(-1)){
         const replies=legal(state,-1),captures=replies.filter(x=>state.cells[x.j]||x.ep);
         state=apply(state,(captures.length?captures:replies)[random((captures.length?captures:replies).length)]);finish(1);
-      }}else selected=options.some(x=>x.i===i)?i:null;
+      }
+      draw();
+    }
+    function choose(i){
+      if(over||pending)return;const options=legal(state,1),m=options.find(x=>x.i===selected&&x.j===i);
+      if(m&&state.cells[m.i]==="P"&&m.j<8){
+        pending=m;promotion.hidden=false;promotion.style.display="flex";
+        promotion.append(make("strong","Promote your pawn to"));
+        for(const t of ["q","r","b","n"]){const choice=btn(names[t],()=>complete({...m,promotion:t}));promotion.append(choice);}
+        promotion.append(btn("cancel",()=>{pending=null;promotion.replaceChildren();promotion.hidden=true;promotion.style.display="none";draw();}));
+        status.textContent="Choose a promotion piece.";promotion.querySelector("button").focus();return;
+      }
+      if(m){complete(m);return;}else selected=options.some(x=>x.i===i)?i:null;
       draw();
     }
     function draw(){
       b.replaceChildren();const options=over?[]:legal(state,1);
-      state.cells.forEach((p,i)=>{const cell=btn(symbols[p]||"",()=>choose(i));cell.className=((i>>3)+i%8)%2?"dark":"light";
+      state.cells.forEach((p,i)=>{const cell=btn("",()=>choose(i));cell.className=((i>>3)+i%8)%2?"dark":"light";
+        if(p)cell.append(piece(p));
         if(i===selected)cell.classList.add("selected");if(options.some(m=>m.i===selected&&m.j===i))cell.classList.add("hint");
-        cell.setAttribute("aria-label","Square "+String.fromCharCode(97+i%8)+(8-(i>>3))+" "+(p||"empty"));b.append(cell);
+        cell.setAttribute("aria-label","Square "+String.fromCharCode(97+i%8)+(8-(i>>3))+" "+(p?(side(p)===1?"White ":"Black ")+names[p.toLowerCase()]:"empty"));b.append(cell);
       });if(!over)status.textContent=attacked(state,state.cells.indexOf("K"),-1)?"Check! Your move.":"Your move.";
     }
-    function reset(){state={cells:[..."rnbqkbnrpppppppp",...Array(32).fill(""),..."PPPPPPPPRNBQKBNR"],rights:[0,7,56,63],ep:-1};selected=null;over=false;draw();}
+    function reset(){pending=null;promotion.replaceChildren();promotion.hidden=true;promotion.style.display="none";state={cells:[..."rnbqkbnrpppppppp",...Array(32).fill(""),..."PPPPPPPPRNBQKBNR"],rights:[0,7,56,63],ep:-1};selected=null;over=false;draw();}
     row.append(btn("restart",reset));reset();
   });
   panel("platform jump","Reach the glowing exit. Use left and right to move, and space to jump. Touch the buttons on phones.",(area,status,row,w)=>{
