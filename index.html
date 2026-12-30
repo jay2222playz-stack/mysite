@@ -2061,6 +2061,8 @@
 
 
 
+
+
 <!-- BEGIN SITE EXTRAS -->
 <style>
   body { position:relative; isolation:isolate; }
@@ -2956,22 +2958,37 @@ window.createChessOnline = function ({onStart,onMove,onStatus,onEnd,onResign=()=
     l.on("close",()=>{if(active&&link===l)fail("Connection closed.");});
     l.on("error",()=>{if(link===l)fail("Connection failed. Try again.");});
   }
-  function create(type,ready){
+  const roomPrefix="jay-chess-",codeChars="ABCDEFGHJKLMNPQRSTUVWXYZ123456789";
+  function shortCode(){
+    return Array.from({length:6},()=>codeChars[Math.floor(Math.random()*codeChars.length)]).join("");
+  }
+  function create(type,ready,requestedId=null,retries=0){
     if(!begin(type))return;
     try{
-      const p=new Peer();peer=p;
+      const p=requestedId?new Peer(requestedId):new Peer();peer=p;
       const timeout=setTimeout(()=>{if(active&&peer===p&&!p.open)fail("Online service timed out.");},12000);
       p.on("open",id=>{clearTimeout(timeout);if(active&&peer===p)ready(p,id);});
-      p.on("error",()=>{clearTimeout(timeout);if(peer===p)fail("Could not connect to the online service.");});
+      p.on("error",err=>{
+        clearTimeout(timeout);if(peer!==p)return;
+        if(type==="host"&&err?.type==="unavailable-id"&&retries<4){
+          peer=null;try{p.destroy();}catch{}
+          create(type,ready,roomPrefix+shortCode(),retries+1);return;
+        }
+        fail("Could not connect to the online service. Try again.");
+      });
       p.on("connection",l=>{
         if(!active||kind!=="host"||link){l.close();return;}
         attach(l,1,true);
       });
     }catch{fail("Online service unavailable.");}
   }
-  function host(time="-"){roomTime=validTime(time);create("host",(_,id)=>{room=id;status("Friend room code: "+id);});}
+  function host(time="-"){
+    roomTime=validTime(time);
+    create("host",(_,id)=>{room=id;status("Friend room code: "+id.slice(roomPrefix.length));},roomPrefix+shortCode());
+  }
   function join(id){
     id=String(id||"").trim();if(!id){status("Enter your friend's room code.");return;}
+    if(/^[a-z0-9]{6}$/i.test(id))id=roomPrefix+id.toUpperCase();
     create("join",p=>{
       status("Connecting to friend...");
       const l=p.connect(id,{reliable:true});attach(l,-1,false);
@@ -3187,8 +3204,9 @@ window.createChessOnline = function ({onStart,onMove,onStatus,onEnd,onResign=()=
     }
     preset.value="1000";preset.onchange=()=>{chosenProfile=null;updateProfileCards();if(Number(preset.value)){strength.value=preset.value;rating.textContent=preset.value;}};
     strength.oninput=()=>{chosenProfile=null;updateProfileCards();rating.textContent=strength.value;preset.value="0";};settings.append(preset);
-    const code=make("input");code.type="text";code.placeholder="Paste your friend's code";code.setAttribute("aria-label","Friend's room code");
-    code.autocomplete="off";code.spellcheck=false;
+    const code=make("input");code.type="text";code.placeholder="6-character code";code.setAttribute("aria-label","Friend's room code");
+    code.autocomplete="off";code.spellcheck=false;code.maxLength=6;code.autocapitalize="characters";
+    code.oninput=()=>{code.value=code.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);};
     const inviteCode=make("input");inviteCode.type="text";inviteCode.readOnly=true;
     inviteCode.placeholder="Create a code first";inviteCode.setAttribute("aria-label","Your invite code");
     const friendStatus=make("p","Create a code or join using a friend's code.","chess-friend-status");
@@ -3213,14 +3231,14 @@ window.createChessOnline = function ({onStart,onMove,onStatus,onEnd,onResign=()=
     }
     function joinFriend(){
       const id=code.value.trim();
-      if(!id){friendStatus.textContent="Paste your friend's code first.";code.focus();return;}
+      if(!/^[A-Z0-9]{6}$/.test(id)){friendStatus.textContent="Enter the 6-character code from your friend.";code.focus();return;}
       online.leave();mode="idle";reset();resetFriendUI();
       friendStatus.textContent="Joining your friend…";online.join(id);
     }
     code.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();joinFriend();}};
     inviteBox.append(make("strong","Invite a friend"),make("p","Create a code and send it to your friend."),
       btn("Create invite code",hostFriend),inviteCode,copyCode);
-    joinBox.append(make("strong","Join a friend"),make("p","Paste the code your friend sent you."),
+    joinBox.append(make("strong","Join a friend"),make("p","Paste the 6-character code your friend sent you."),
       code,btn("Join with code",joinFriend));
     const leaveFriend=btn("Leave online session",()=>{
       online.leave();resetFriendUI();mode="idle";reset();friendStatus.textContent="Left online play.";
