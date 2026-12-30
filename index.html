@@ -2046,6 +2046,7 @@
 
 
 
+
 <!-- BEGIN SITE EXTRAS -->
 <style>
   body { position:relative; isolation:isolate; }
@@ -2393,9 +2394,9 @@
   const actions=parent=>{const row=make("div",undefined,"club-actions");parent.append(row);return row;};
   const section=(parent,title)=>{const s=make("section",undefined,"club-panel");s.append(make("h2",title));parent.append(s);return s;};
   const nav=document.querySelector(".buttons"), main=document.querySelector("main");
-  const hub=make("div",undefined,"tab"), multi=make("div",undefined,"tab");hub.id="club-hub";multi.id="club-multi";
+  const hub=make("div",undefined,"tab"), multi=make("div",undefined,"tab"),musicTab=make("div",undefined,"tab");hub.id="club-hub";multi.id="club-multi";musicTab.id="club-music-tab";
   function frame(parent,title){const w=make("div",undefined,"window"),bar=make("div",undefined,"bar"),inr=make("div",undefined,"inside");bar.append(make("span",title),make("span","x"));w.append(bar,inr);parent.append(w);return inr;}
-  const h=frame(hub,"arcade_hub.exe"), m=frame(multi,"multiplayer.exe");
+  const h=frame(hub,"arcade_hub.exe"), m=frame(multi,"multiplayer.exe"),musicFrame=frame(musicTab,"music.exe");
   function open(tab,b){
     if(typeof running!=="undefined" && running)stopGame();
     stopSnake();stopArcade();
@@ -2403,7 +2404,8 @@
     tab.classList.add("show");b.classList.add("on");
   }
   const hb=btn("arcade hub",()=>open(hub,hb)),mb=btn("multiplayer",()=>open(multi,mb));
-  hb.className=mb.className="club-nav";nav.append(hb,mb);main.insertBefore(hub,main.querySelector(".pc-setup"));main.insertBefore(multi,main.querySelector(".pc-setup"));
+  const musicButton=btn("music",()=>open(musicTab,musicButton));
+  hb.className=mb.className=musicButton.className="club-nav";nav.append(musicButton,hb,mb);main.insertBefore(hub,main.querySelector(".pc-setup"));main.insertBefore(multi,main.querySelector(".pc-setup"));main.insertBefore(musicTab,main.querySelector(".pc-setup"));
   const home=make("section",undefined,"club-panel window"),space=section(home,"space observatory"),canvas=make("canvas",undefined,"club-space");
   main.insertBefore(home,nav);canvas.setAttribute("aria-label","Interactive rotating solar system");space.append(canvas,make("p","Drag to rotate the planets.","club-note"));
   function homeVisibility(){home.hidden=!document.querySelector('[data-tab="games"]').classList.contains("on");}
@@ -2461,7 +2463,7 @@
   colorControl("accent","#00f7ff","--club-accent");colorControl("highlight","#ff2ad4","--club-pink");
   colors.append(btn("dark mode",()=>{const on=document.body.classList.toggle("club-dark");save("jayDark",on);}));
   if(read("jayDark",false))document.body.classList.add("club-dark");
-  const music=section(h,"music player");music.id="club-music";
+  const music=section(musicFrame,"music player");music.id="club-music";
   const musicRow=actions(music);let ac,playing=false,timer,step=0;
   const tracks=[
     {name:"Orbit",root:220,bpm:96,scale:[0,3,5,7,10],mel:[0,2,4,2,1,3,4,3]},
@@ -2506,7 +2508,7 @@
   });musicRow.append(musicBtn);music.append(make("p","Original synthesized loops. Music starts only when you press play.","club-note"));
   window.addEventListener("jay-local-playing",()=>{if(playing){playing=false;clearInterval(timer);musicBtn.textContent="play music";}});
   const gallery=section(h,"screenshot gallery"),upload=make("input");upload.type="file";upload.accept="image/*";upload.setAttribute("aria-label","Add a screenshot");
-  const shots=make("div",undefined,"club-grid"),shotMsg=make("p","Screenshots stay on this browser.","club-note");gallery.append(upload,shotMsg,shots);
+  const shots=make("div",undefined,"club-grid"),shotMsg=make("p","Keep a personal gallery of game or PC screenshots. Images stay in this browser and are visible only on this device.","club-note");gallery.append(shotMsg,upload,shots);
   let images=read("jayScreenshots",[]);
   function showShots(){shots.replaceChildren();images.forEach((src,i)=>{const card=make("div",undefined,"club-card"),img=make("img");img.src=src;img.alt="Saved screenshot "+(i+1);img.className="club-shot";card.append(img,btn("remove",()=>{images.splice(i,1);save("jayScreenshots",images);showShots();}));shots.append(card);});}
   upload.onchange=()=>{
