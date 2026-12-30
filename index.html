@@ -2042,6 +2042,7 @@
 
 </script>
 
+
 <!-- BEGIN SITE EXTRAS -->
 <style>
   body { position:relative; isolation:isolate; }
@@ -2271,6 +2272,82 @@
 })();
 
 </script>
+<style>
+  .mobile-game-picker { display:none; }
+  @media (max-width:700px), (max-width:950px) and (pointer:coarse) {
+    html { -webkit-text-size-adjust:100%; }
+    body { min-width:0; font-size:20px; overflow-x:hidden; }
+    .page { display:flex; flex-direction:column; gap:18px; width:100%; padding:16px max(12px,env(safe-area-inset-left)) 24px; }
+    .page > *, .page main, .page .window, .inside, .tab { min-width:0; max-width:100%; }
+    .page main, .page > aside { width:100%; }
+    .window { box-shadow:0 0 9px #00f7ff66, 4px 4px 0 #ff2ad4; }
+    .inside { padding:12px; }
+    .buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:18px; }
+    button, a.window { min-height:44px; }
+    button { padding:9px 8px; box-shadow:0 0 7px #ff2ad477, 3px 3px 0 #00f7ff; }
+    button .icon { width:20px; height:20px; }
+    .tab.show { grid-template-columns: minmax(0,1fr); gap:14px; }
+    .card .inside { padding:12px; }
+    .mobile-game-picker { display:block; margin:0 0 14px; }
+    .mobile-game-picker label { display:block; }
+    .mobile-game-picker select { margin:5px 0; }
+    #picker { display:none; }
+    select, input[type=text], input[type=number] { font-size:18px; min-height:44px; width:100%; max-width:100%; }
+    .row, .new-game-controls, .extra-actions, .parts-list { gap:8px; }
+    .grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+    .grid button { width:100%; height:auto; min-height:40px; }
+    #ttt, #holes, #simon { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+    #simon { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #ttt button, #holes button { width:100%; height:60px; }
+    #tiles { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+    #tiles div { height:54px; font-size:24px; }
+    #cards { gap:6px; }
+    #cards button { height:54px; }
+    #cards button .icon { width:30px; height:30px; }
+    .extra-board { width:100%; gap:4px; }
+    .extra-board button { min-height:36px; font-size:16px; }
+    .pc-model { height:clamp(220px,68vw,360px); }
+    .pc-controls button, .parts-list button, .extras-box button, .new-game-controls button { min-height:44px; }
+    .mobile-pointer-setting { display:none !important; }
+    .score-row { flex-wrap:wrap; }
+    .new-game-canvas, canvas.play, #snake { max-width:100%; height:auto; }
+    .window.card:hover { transform:none; }
+  }
+  @media (pointer:coarse) {
+    *, *::before, *::after { cursor:auto !important; }
+    #dot, #glow, .ripple, .drop { display:none !important; }
+    button, a, select { touch-action:manipulation; }
+  }
+</style>
+<script>
+(() => {
+  const picker=document.getElementById("picker");
+  const play=document.getElementById("play");
+  if(!picker || !play)return;
+  const wrap=document.createElement("div");wrap.className="mobile-game-picker";
+  const label=document.createElement("label");label.textContent="Choose a game";
+  const select=document.createElement("select");select.setAttribute("aria-label","Choose a game");
+  label.append(select);wrap.append(label);picker.before(wrap);
+  const buttons=()=>Array.from(picker.querySelectorAll("button"));
+  function sync(){
+    const list=buttons();
+    if(select.options.length!==list.length){
+      select.replaceChildren(...list.map((b,i)=>{const o=document.createElement("option");o.value=i;o.textContent=b.textContent.trim();return o;}));
+    }
+    const i=list.findIndex(b=>b.classList.contains("on"));
+    if(i>=0)select.value=String(i);
+  }
+  select.addEventListener("change",()=>{
+    const b=buttons()[Number(select.value)];if(b)b.click();
+    sync();
+  });
+  new MutationObserver(sync).observe(picker,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+  sync();
+  const sens=document.getElementById("sens"),lock=document.getElementById("lockBtn");
+  [sens,sens?.previousElementSibling,lock,lock?.nextElementSibling].filter(Boolean).forEach(n=>n.classList.add("mobile-pointer-setting"));
+})();
+</script>
+
 <!-- END SITE EXTRAS -->
 </body>
 </html>
