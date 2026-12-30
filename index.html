@@ -96,6 +96,43 @@
       border-radius: 50%; box-shadow: 0 0 8px #00f7ff; pointer-events: none; z-index: 11; animation: ripple .7s ease-out forwards; }
     @keyframes ripple { to { transform: scale(6); opacity: 0; } }
     .drop { position: fixed; width: 5px; height: 5px; background: #00f7ff; box-shadow: 0 0 8px #00f7ff; pointer-events: none; z-index: 11; }
+    .pc-setup { margin-top: 26px; }
+    .pc-setup.window { background: transparent; border: 0; box-shadow: none; }
+    .pc-model { display: block; width: 100%; height: clamp(280px, 46vw, 480px); touch-action: pan-y; }
+    .pc-model:focus-visible { outline: 2px solid #00f7ff; outline-offset: 3px; }
+    .pc-controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+    .pc-controls button { font-size: 9px; padding: 8px; }
+    .pc-setup-photo { display: block; width: 100%; max-height: 460px; object-fit: contain;
+      background: #080414; border: 2px solid #ff2ad4; box-shadow: 0 0 12px #ff2ad455; }
+    .pc-setup a { color: #00f7ff; }
+
+    /* Floating pixel icons with a layered, neon 3D edge. */
+    .icon {
+      transform-origin: center;
+      transform-box: fill-box;
+      filter: drop-shadow(1px 1px 0 #7132a8) drop-shadow(2px 2px 0 #471b78)
+              drop-shadow(0 0 5px currentColor);
+      animation: pixel-icon-float 3.6s ease-in-out infinite;
+    }
+    [data-icon]:nth-child(2n) .icon { animation-delay: -.9s; }
+    [data-icon]:nth-child(3n) .icon { animation-delay: -1.8s; }
+    button:hover .icon, a:hover .icon, button:focus-visible .icon, a:focus-visible .icon {
+      animation: pixel-icon-hover .65s ease-in-out infinite alternate;
+    }
+    @keyframes pixel-icon-float {
+      0%, 100% { transform: perspective(180px) translateY(0) rotateX(8deg) rotateY(-12deg); }
+      50% { transform: perspective(180px) translateY(-3px) rotateX(-8deg) rotateY(12deg); }
+    }
+    @keyframes pixel-icon-hover {
+      from { transform: perspective(140px) translateY(-2px) rotateX(12deg) rotateY(-22deg) scale(1.06); }
+      to { transform: perspective(140px) translateY(-4px) rotateX(-12deg) rotateY(22deg) scale(1.12); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .icon, button:hover .icon, a:hover .icon, button:focus-visible .icon, a:focus-visible .icon {
+        animation: none;
+        transform: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -363,6 +400,20 @@
       <div class="tab" id="stuff">
         <div class="window card"><div class="bar">calls.log</div><div class="inside"><div data-icon="heart"></div>hanging out with my friends.</div></div>
       </div>
+      <section class="window pc-setup" aria-labelledby="pc-title">
+        <div class="bar"><span>my_pc.jpg</span><span>RGB</span></div>
+        <div class="inside">
+          <h2 id="pc-title">my pc setup</h2>
+          <canvas id="pc-model" class="pc-model" tabindex="0" role="img" aria-label="Rotating 3D-style white PC with rainbow fans, graphics card and one RAM stick"></canvas>
+          <div class="pc-controls">
+            <button type="button" id="pc-rotate">pause rotation</button>
+            <button type="button" id="pc-reset">reset view</button>
+          </div>
+          <p>Drag to rotate the model. Use left and right arrow keys when focused.</p>
+          <a href="pc-setup.jpg" target="_blank" rel="noopener">view real photo</a>
+          <p>White case, rainbow RGB fans, ASUS GeForce RTX 3050, ASRock motherboard and one RAM stick.</p>
+        </div>
+      </section>
     </main>
 
     <aside class="window settings">
@@ -1438,5 +1489,6 @@
       }
     });
   </script>
+  <script src="pc-3d.js"></script>
 </body>
 </html>
